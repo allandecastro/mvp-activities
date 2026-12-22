@@ -1,0 +1,41 @@
+# Runs the plugin's server without Node or Chrome on your computer. See "Run with Docker" in the README.
+#   MVP_VNC_PASSWORD=... docker compose up -d browser     (once; stays up)
+#   then point your agent at: docker compose -f <this file> run --rm -T server
+name: mvp-activities
+
+services:
+  browser:
+    build:
+      context: .
+      dockerfile: docker/browser.Dockerfile
+    image: mvp-activities-browser
+    environment:
+      VNC_PASSWORD: ${MVP_VNC_PASSWORD:-} # required: the container refuses to start without it
+    ports:
+      - "127.0.0.1:6080:6080" # sign-in page, on this computer only; 9222 is never published
+    volumes:
+      - browser-profile:/home/browser/profile
+    shm_size: 1gb
+    restart: unless-stopped
+    networks: [mvp]
+
+  server:
+    build:
+      context: .
+      dockerfile: docker/server.Dockerfile
+    image: mvp-activities-server
+    environment:
+      MVP_BROWSER_CDP_URL: http://browser:9222
+      MVP_BROWSER_VIEW_URL: http://localhost:6080/vnc.html?autoconnect=1&resize=remote
+    volumes:
+      - mvp-data:/data
+      - ${MVP_EXPORTS_DIR:-./exports}:/data/exports
+    profiles: [server] # started by your agent with "docker compose run", not by "up"
+    networks: [mvp]
+
+volumes:
+  browser-profile:
+  mvp-data:
+
+networks:
+  mvp:

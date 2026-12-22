@@ -1,0 +1,8 @@
+# Optional: also publish the browser's DevTools port on this computer (127.0.0.1 only), so the
+# plugin's own server, running outside Docker, can sign in through it (MVP_BROWSER_CDP_URL).
+# Any program on this computer can then drive that signed-in browser: use it on a machine you trust.
+#   MVP_VNC_PASSWORD=... docker compose -f docker-compose.yml -f docker-compose.host.yml up -d browser
+services:
+  browser:
+    ports:
+      - "127.0.0.1:9222:9222"

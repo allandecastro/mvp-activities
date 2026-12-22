@@ -1,0 +1,29 @@
+#!/bin/sh
+# Starts the screen, the noVNC page, the DevTools relay and Chromium. Chromium restarts if its
+# window is closed, so the container keeps working.
+set -eu
+
+if [ -z "${VNC_PASSWORD:-}" ]; then
+  echo "Set VNC_PASSWORD: it protects the page where you sign in." >&2
+  exit 1
+fi
+
+mkdir -p "$HOME/.vnc"
+x11vnc -storepasswd "$VNC_PASSWORD" "$HOME/.vnc/passwd" >/dev/null
+
+Xvfb :1 -screen 0 1280x900x24 -nolisten tcp &
+sleep 1
+# VNC listens on loopback only; noVNC on 6080 is the only way in, and it asks for the password.
+x11vnc -display :1 -rfbauth "$HOME/.vnc/passwd" -localhost -rfbport 5900 -forever -shared -quiet &
+websockify --web /usr/share/novnc 6080 127.0.0.1:5900 >/dev/null 2>&1 &
+# Chromium listens on loopback only (it ignores other addresses): relay it for the server container.
+socat TCP-LISTEN:9222,fork,reuseaddr TCP:127.0.0.1:9223 &
+
+# --no-sandbox: the Chromium sandbox needs user namespaces that Docker's default profile blocks.
+# The container itself is the isolation boundary here.
+while true; do
+  chromium --user-data-dir="$HOME/profile" --remote-debugging-port=9223 \
+    --no-first-run --no-default-browser-check --password-store=basic \
+    --no-sandbox --disable-dev-shm-usage --start-maximized about:blank >/dev/null 2>&1 || true
+  sleep 2
+done

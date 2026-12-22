@@ -39,6 +39,12 @@ prompt, a password change).
    - wait until their MVP activities page has loaded; the window closes by itself.
    Then wait for the user to say they are done.
 
+   When `mvp_login` returns `remoteBrowser` (the browser runs in a container, see "Run with Docker"
+   in the README), no window opens on the user's computer. Give them the page its `next` names
+   (for example `http://localhost:6080/vnc.html`): they open it in their usual browser, enter the
+   page password they chose for the container, and sign in in the browser shown there. Never ask for
+   that page password either.
+
 4. **Confirm.** Call `mvp_status` again.
    - `signIn.state` "waiting": the sign-in is not finished; ask the user to complete it in the window.
    - "signed_in" with a profile: confirm in one line that the token is saved and renewals are
@@ -55,6 +61,9 @@ prompt, a password change).
 - **"Not signed in" right after the user signed in, with no `signIn` details**: the computer still
   runs an older server. After installing a new version of the plugin, the user must quit the app
   (Claude, VS Code, Copilot CLI) completely and reopen it; the server only reloads then.
+- **"The remote browser ... did not answer"**: the browser container is not running or
+  `MVP_BROWSER_CDP_URL` points to the wrong place. Ask the user to start it
+  (`docker compose up -d browser` in the plugin folder) and call `mvp_status` again.
 - **The browser used** is the first found among Edge, Chrome, Chromium and Brave, with its own
   profile, separate from the user's everyday browser. `MVP_BROWSER_PATH` chooses another one.
 
@@ -64,7 +73,8 @@ prompt, a password change).
   not to and do not repeat it.
 - Do not type into the browser window: the user signs in themselves.
 - Everything lives in `~/.mvp-activities` on the user's computer (email, token, browser profile).
-  To disconnect, the user deletes that folder.
+  To disconnect, the user deletes that folder. With Docker, it lives in the `mvp-data` and
+  `browser-profile` volumes instead; `docker compose down -v` removes them.
 
 ## Optional: MVP logo for the Wrapped
 

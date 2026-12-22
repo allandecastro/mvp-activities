@@ -192,6 +192,48 @@ Add this repository from **Customize** in the Chat view (Agent Plugins).
 > `plugin.json` with `mcp.json` at the root ([Agent Plugins 1.0](https://agent-plugins.org/)) for
 > GitHub Copilot. The skills and the server are the same.
 
+### Docker (optional)
+
+The plugin does not need Docker. Use it if you would rather not have the sign-in browser on your
+computer, or to run the server in a container (a home server, your own agent harness). The
+browser container shows its window in a web page, `http://localhost:6080`, where you sign in.
+
+Pick a password of up to 8 characters for that page (VNC limit), then start the browser once:
+
+```
+MVP_VNC_PASSWORD=... docker compose up -d browser
+```
+
+**Browser in Docker, server as usual.** Publish the browser's DevTools port on this computer only,
+and tell the plugin's server where it is (in the environment your agent starts from):
+
+```
+MVP_VNC_PASSWORD=... docker compose -f docker-compose.yml -f docker-compose.host.yml up -d browser
+export MVP_BROWSER_CDP_URL=http://127.0.0.1:9222
+export MVP_BROWSER_VIEW_URL=http://localhost:6080/vnc.html
+```
+
+**Server in Docker too.** Add the server to your agent's MCP configuration instead of the plugin's
+built-in one (keep the plugin's skills):
+
+```json
+{
+  "mcpServers": {
+    "mvp-portal": {
+      "type": "stdio",
+      "command": "docker",
+      "args": ["compose", "-f", "/path/to/mvp-activities/docker-compose.yml", "run", "--rm", "-T", "server"]
+    }
+  }
+}
+```
+
+Exports land in `./exports` next to the compose file (`MVP_EXPORTS_DIR` to change it). The
+session lives in the `mvp-data` and `browser-profile` volumes: never copy them into an image you
+publish. The DevTools port gives full control of a browser signed in to your Microsoft account,
+which is why it stays on the Docker network, or on `127.0.0.1` with the override file.
+`docker compose down -v` removes everything, sign-in included.
+
 ### Requirements
 
 - Node.js 18 or later.
@@ -267,7 +309,8 @@ alone in `~/.mvp-activities/token`, and put `{ "email": "you@example.com" }` in
 | `mvp_export_activities` | Writes your activities to a CSV, JSON or Markdown file on your computer |
 
 Optional environment variables: `MVP_API_EMAIL`, `MVP_API_TOKEN_FILE`, `MVP_BROWSER_PATH`,
-`MVP_CONFIG_DIR`.
+`MVP_CONFIG_DIR`, and for a browser that runs elsewhere `MVP_BROWSER_CDP_URL` (its DevTools
+address) and `MVP_BROWSER_VIEW_URL` (the page where you sign in).
 
 ### Widgets
 
@@ -304,6 +347,7 @@ python3 widgets/render.py widgets/dashboard.html data.json --page -o dashboard.h
 
 | Symptom | What to do |
 |---|---|
+| "The remote browser ... did not answer" | Start the browser container (`docker compose up -d browser`) and check `MVP_BROWSER_CDP_URL` |
 | "Not signed in" after signing in | Quit the app completely (Claude, VS Code or Copilot CLI) and reopen it, so the server reloads |
 | No window appears | Quit any browser left open on the plugin's profile and run the setup again, or set `MVP_BROWSER_PATH` |
 | "url is required" | The portal needs a URL for every activity, product feedback included: use the closest public page |
