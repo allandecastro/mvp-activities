@@ -1,16 +1,43 @@
-# mvp-activities
+<p align="center">
+  <img src="assets/logo.svg" width="120" height="120" alt="mvp-activities">
+</p>
 
-**Keep your Microsoft MVP portal activities complete and accurate, from your AI agent.**
+<h1 align="center">mvp-activities</h1>
+
+<p align="center">
+  <strong>Agent skills and a local MCP server to keep your Microsoft MVP portal activities complete and accurate.</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.10.0-0078D4?style=for-the-badge" alt="Version">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2EA043?style=for-the-badge" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/community-not%20affiliated%20with%20Microsoft-6E7781?style=for-the-badge" alt="Community project">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Claude-Code%20%7C%20Desktop%20%7C%20Cowork-D97757?style=for-the-badge" alt="Claude">
+  <img src="https://img.shields.io/badge/GitHub%20Copilot-CLI%20%7C%20VS%20Code-000000?style=for-the-badge&logo=githubcopilot&logoColor=white" alt="GitHub Copilot">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Node.js-18%2B-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js">
+  <img src="https://img.shields.io/badge/MCP-local%20server-5A5A5A?style=for-the-badge" alt="MCP">
+  <img src="https://img.shields.io/badge/Agent%20Skills-11-0078D4?style=for-the-badge" alt="Agent Skills">
+</p>
+
+<p align="center">
+  <a href="#what-it-does">Features</a> &bull;
+  <a href="#install">Install</a> &bull;
+  <a href="#first-run">First run</a> &bull;
+  <a href="#safeguards">Safeguards</a> &bull;
+  <a href="#disclaimer">Disclaimer</a>
+</p>
+
+---
 
 Log a contribution from a link, review your last 12 months, find the product feedback you never
 logged, export everything, and build a "Wrapped" recap of your year. Every entry is shown to you
 before it is sent.
-
-![Version](https://img.shields.io/badge/version-0.10.0-0078D4?style=flat-square)
-![License](https://img.shields.io/badge/license-MIT-2EA043?style=flat-square)
-![Claude](https://img.shields.io/badge/Claude-Code%20%7C%20desktop%20%7C%20Cowork-D97757?style=flat-square)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-CLI%20%7C%20VS%20Code-000000?style=flat-square)
-![Unofficial](https://img.shields.io/badge/community-not%20affiliated%20with%20Microsoft-lightgrey?style=flat-square)
 
 > [!WARNING]
 > **Community project, not affiliated with Microsoft.** It is not made, endorsed or supported by
@@ -18,19 +45,7 @@ before it is sent.
 > site, which is undocumented and can change or stop working at any time.
 > Please read the [disclaimer](#disclaimer) before you use it.
 
-## Contents
-
-- [What it does](#what-it-does)
-- [How it works](#how-it-works)
-- [Install](#install)
-- [First run](#first-run)
-- [Things to ask](#things-to-ask)
-- [Safeguards](#safeguards)
-- [Reference](#reference)
-- [Privacy](#privacy)
-- [Troubleshooting](#troubleshooting)
-- [Disclaimer](#disclaimer)
-- [License](#license)
+---
 
 ## What it does
 
@@ -51,6 +66,8 @@ before it is sent.
 The skills also work without the portal connection: they then give you every field ready to paste
 into the portal form.
 
+---
+
 ## How it works
 
 ```mermaid
@@ -67,6 +84,8 @@ flowchart LR
 - The **mvp-portal server** runs on your computer (Node.js, no dependencies). It is the only part
   that talks to the portal, and it refuses to send anything you have not approved.
 - **Your sign-in** happens in a browser window that you control. The agent never sees your password.
+
+---
 
 ## Install
 
@@ -109,6 +128,8 @@ Add this repository from **Customize** in the Chat view (Agent Plugins).
 - Microsoft Edge, Google Chrome, Chromium or Brave, for the sign-in window.
 - Python 3 for the Wrapped carousel, the widgets and the metrics snapshot.
 
+---
+
 ## First run
 
 Ask your agent: **"Set up the MVP plugin"** (or call the `mvp_login` tool).
@@ -131,6 +152,8 @@ alone in `~/.mvp-activities/token`, and put `{ "email": "you@example.com" }` in
 
 </details>
 
+---
+
 ## Things to ask
 
 - "Log this on the MVP portal: https://..."
@@ -140,6 +163,8 @@ alone in `~/.mvp-activities/token`, and put `{ "email": "you@example.com" }` in
 - "Update the title of my last talk to include the event"
 - "Make my MVP Wrapped for 2026"
 - "Export my MVP activities to CSV"
+
+---
 
 ## Safeguards
 
@@ -151,6 +176,8 @@ alone in `~/.mvp-activities/token`, and put `{ "email": "you@example.com" }` in
   send if one of them appears in the title, the description or the URL.
 - **No deletion.** The plugin cannot delete activities.
 - **No invented numbers.** Views, attendees and dates come from you or a source, never from a guess.
+
+---
 
 ## Reference
 
@@ -182,6 +209,8 @@ python3 widgets/render.py widgets/dashboard.html data.json            # inline f
 python3 widgets/render.py widgets/dashboard.html data.json --page -o dashboard.html
 ```
 
+---
+
 ## Privacy
 
 - Everything runs on your computer. The server talks only to the MVP portal; there is no telemetry
@@ -190,6 +219,8 @@ python3 widgets/render.py widgets/dashboard.html data.json --page -o dashboard.h
   the chat.
 - Activity titles, descriptions and URLs can be public on your MVP profile. Keep NDA details in the
   private description.
+
+---
 
 ## Troubleshooting
 
@@ -200,14 +231,21 @@ python3 widgets/render.py widgets/dashboard.html data.json --page -o dashboard.h
 | "url is required" | The portal needs a URL for every activity, product feedback included: use the closest public page |
 | An entry looks wrong on the portal | Ask the agent to update it; the plugin reads the full record first and changes only the fields you name |
 
+---
+
 ## Disclaimer
 
 - **Not affiliated with Microsoft.** This is an independent community project. Microsoft, MVP and
   Most Valuable Professional are trademarks of Microsoft Corporation. Nothing here suggests that
   Microsoft made, reviewed or endorses it.
 - **Unofficial, undocumented API.** Microsoft retired the public MVP API in 2022. This plugin uses the
-  internal API of the mvp.microsoft.com site, which can change or break without notice. Check that
-  using it fits the MVP program's terms for you.
+  internal API of the mvp.microsoft.com site, which can change or break without notice. The site's
+  [terms of use](https://go.microsoft.com/fwlink/?LinkID=206977) and the program's agreements apply
+  to you: check that using this tool fits them, and ask the MVP team if in doubt.
+- **Code of Conduct.** You remain bound by the
+  [MVP Code of Conduct](https://mvp.microsoft.com/en-US/faq?section=mvp), in particular its
+  confidentiality rules and its guidance on reasonable use of AI: take responsibility for what you
+  share, read and revise it, and keep your own voice.
 - **You are responsible for what you log.** The safeguards above are safety nets, not guarantees.
   Review every entry, keep NDA details out of public fields, and check the portal after sending.
 - **AI-drafted text.** Titles, descriptions and recap slides are drafted by an AI agent. Read them
@@ -217,6 +255,12 @@ python3 widgets/render.py widgets/dashboard.html data.json --page -o dashboard.h
 - **As is.** Provided under the MIT license, without warranty of any kind. The author is not liable
   for any loss of data, wrong entries or consequences for your MVP status.
 
-## License
+---
 
-[MIT](LICENSE) © 2026 Allan De Castro
+<p align="center">
+  <sub>Crafted with ❤️ and AI by <a href="https://github.com/allandecastro">Allan De Castro</a></sub>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2EA043?style=flat-square" alt="MIT license"></a>
+</p>
