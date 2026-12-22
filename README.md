@@ -68,8 +68,7 @@ into the portal form.
 ## Example: MVP Wrapped
 
 A recap carousel built by **ms-mvp-wrapped** from the activities logged on the portal, here without
-the MVP logo (each MVP adds their own copy from the brand kit). The event and LinkedIn slides use
-figures the user gave; the plugin does not read LinkedIn.
+the MVP logo (each MVP adds their own copy from the brand kit). Every figure comes from the portal.
 
 <p align="center">
   <img src="docs/wrapped-example/01-cover.png" width="30%" alt="Cover">
@@ -78,10 +77,10 @@ figures the user gave; the plugin does not read LinkedIn.
 </p>
 <p align="center">
   <img src="docs/wrapped-example/04-talks.png" width="30%" alt="Talks">
-  <img src="docs/wrapped-example/12-event-numbers.png" width="30%" alt="Event figures">
-  <img src="docs/wrapped-example/13-custom-numbers.png" width="30%" alt="Custom figures">
+  <img src="docs/wrapped-example/06-open-source.png" width="30%" alt="Open source projects">
+  <img src="docs/wrapped-example/10-profile.png" width="30%" alt="This year, I was">
 </p>
-<p align="center"><sub>Allan De Castro's 2026, 6 of 14 slides. <a href="docs/wrapped-example/mvp-wrapped-2026-example.pdf">See the full carousel (PDF)</a></sub></p>
+<p align="center"><sub>Allan De Castro's 2026, 6 of 12 slides. <a href="docs/wrapped-example/mvp-wrapped-2026-example.pdf">See the full carousel (PDF)</a></sub></p>
 
 ---
 
