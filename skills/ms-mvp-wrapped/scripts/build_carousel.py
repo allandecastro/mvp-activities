@@ -385,6 +385,7 @@ def slides_for(acts, a, extra, logos):
 
 DARK = {'bb', 'b13', 'db', 'b'}
 REPO = 'github.com/allandecastro/mvp-activities'
+LANG_CREDIT = {'en': 'Get yours at', 'fr': 'Le vôtre sur'}
 
 CSS = """
 @font-face{font-family:Selawik;font-weight:300;src:url(%(light)s)}
@@ -403,7 +404,7 @@ body{font-family:Selawik,"Segoe UI",sans-serif;color:#fff}
 .top,.bottom{position:absolute;left:96px;right:96px;display:flex;justify-content:space-between;align-items:center;font-size:24px;z-index:2;opacity:.8}
 .top{top:64px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;font-size:20px;right:300px}
 .bottom{bottom:60px;justify-content:flex-end}
-.bottom.split{justify-content:flex-end;gap:44px}.repo{font-size:17px;opacity:.75;letter-spacing:.01em}
+.bottom.split{justify-content:flex-end;gap:44px}.repo{font-size:17px;opacity:.8;letter-spacing:.01em}.repo b{font-weight:600}
 .pg{display:inline-flex;align-items:center;gap:16px;font-size:22px}
 .cover .bottom{bottom:30px}
 .body{position:relative;z-index:2}
@@ -465,7 +466,7 @@ def render(S, a, fonts, credit=True):
         top = 'MVP · Wrapped' if i == 0 or last else '%s · MVP Wrapped' % a.name
         # small project link at the bottom of the inner slides (the cover keeps the logo alone, the
         # last slide has its own "Get yours at" line)
-        foot = '<span class="repo">%s</span>' % e(REPO) if credit and kind == '' else ''
+        foot = '<span class="repo">%s <b>%s</b></span>' % (e(LANG_CREDIT[a.lang]), e(REPO)) if credit and kind == '' else ''
         pages.append('<section class="slide bg-%s %s">%s<div class="top"><span>%s</span></div>'
                      '<div class="body">%s</div><div class="bottom%s">%s<span class="pg">%d / %d %s</span></div></section>' % (
                          bg, kind, deco(dk, line) if dk != 'none' else '', e(top), body, ' split' if foot else '', foot,
