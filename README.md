@@ -88,9 +88,9 @@ skill uses.
 <p align="center">
   <img src="docs/wrapped-example/04-talks.png" width="30%" alt="Talks">
   <img src="docs/wrapped-example/06-open-source.png" width="30%" alt="Open source projects">
-  <img src="docs/wrapped-example/10-profile.png" width="30%" alt="This year, I was">
+  <img src="docs/wrapped-example/09-profile.png" width="30%" alt="This year, I was">
 </p>
-<p align="center"><sub>Allan De Castro's 2026, 6 of 12 slides. <a href="docs/wrapped-example/mvp-wrapped-2026-example.pdf">See the full carousel (PDF)</a></sub></p>
+<p align="center"><sub>Allan De Castro's 2026, 6 of 11 slides. <a href="docs/wrapped-example/mvp-wrapped-2026-example.pdf">See the full carousel (PDF)</a></sub></p>
 
 ---
 
