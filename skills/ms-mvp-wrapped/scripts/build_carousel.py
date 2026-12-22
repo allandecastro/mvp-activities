@@ -29,7 +29,7 @@ C = dict(bb='#091f2c', b13='#1e3355', db='#2a446f', b='#0078d4', b7='#2c8bd9', b
 
 L = {
     'en': dict(cover1='My MVP year', cover1_cal='My year in the community', cover2='Wrapped', total='contributions to the community',
-               active='{a} of {m} months with at least one', heat='The year, week by week',
+               active='About {n} a month', heat='The year, week by week',
                heat_sub='{w} of {t} weeks with at least one contribution', legend=('1 a week', '2', '3 or more', 'busiest month'), unit=('contribution', 'contributions'), talks='talks', talk='talk', talks_sub='On stage at',
                content='pieces of content', oss='open source projects', feedback='product feedback sessions and threads',
                feedback_sub='The details stay under NDA.', community='community roles', tech='Top technology',
@@ -46,7 +46,7 @@ L = {
                arch_what=dict(talks='talks', content='pieces of content', oss='open source projects',
                               feedback='product feedback contributions', community='community roles')),
     'fr': dict(cover1='Mon année MVP', cover1_cal='Mon année dans la communauté', cover2='Wrapped', total='contributions à la communauté',
-               active='{a} mois sur {m} avec au moins une', heat='L’année, semaine par semaine',
+               active='Environ {n} par mois', heat='L’année, semaine par semaine',
                heat_sub='{w} semaines sur {t} avec au moins une contribution', legend=('1 dans la semaine', '2', '3 ou plus', 'mois le plus chargé'), unit=('contribution', 'contributions'), talks='talks', talk='talk', talks_sub='Sur scène à',
                content='contenus publiés', oss='projets open source', feedback='sessions et échanges de feedback produit',
                feedback_sub='Les détails restent sous NDA.', community='rôles dans la communauté', tech='Techno n°1',
@@ -243,8 +243,11 @@ def slides_for(acts, a, extra, logos):
     ms = months_between(a.frm, a.to)
     per = collections.Counter(x['date'][:7] for x in acts)
     active = sum(1 for m in ms if per.get(m))
-    S.append(('b', 'stars', '<div class="huge">%d</div><div class="big">%s</div><div class="sub">%s</div>' % (
-        len(acts), e(lang['total']), e(lang['active'].format(a=active, m=len(ms))))))
+    # a monthly average sets off the total; "12 of 12 months" read as a comparison that shrank it
+    avg = round(len(acts) / len(ms)) if ms else 0
+    sub = '<div class="sub">%s</div>' % e(lang['active'].format(n=avg)) if len(ms) >= 3 and avg >= 2 else ''
+    S.append(('b', 'stars', '<div class="huge">%d</div><div class="big">%s</div>%s' % (
+        len(acts), e(lang['total']), sub)))
 
     if len(ms) == 12:
         names = MONTHS[a.lang].split()
