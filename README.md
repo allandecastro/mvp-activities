@@ -85,7 +85,7 @@ figures the user gave; the plugin does not read LinkedIn.
   <img src="docs/wrapped-example/12-event-numbers.png" width="30%" alt="Event figures">
   <img src="docs/wrapped-example/13-custom-numbers.png" width="30%" alt="Custom figures">
 </p>
-<p align="center"><sub>Allan De Castro's 2026, 6 of 14 slides</sub></p>
+<p align="center"><sub>Allan De Castro's 2026, 6 of 14 slides. <a href="docs/wrapped-example/mvp-wrapped-2026-example.pdf">See the full carousel (PDF)</a></sub></p>
 
 ---
 
@@ -222,8 +222,16 @@ Optional environment variables: `MVP_API_EMAIL`, `MVP_API_TOKEN_FILE`, `MVP_BROW
 
 ### Widgets
 
-`widgets/` holds three self-contained HTML templates (dashboard, activity preview, list of
-candidates) that the skills fill with data and show inline when the app supports it:
+`widgets/` holds three self-contained HTML templates that the skills fill with data and show inline
+when the app supports it, or as standalone pages. Shown here with sample data:
+
+<p align="center">
+  <img src="docs/widgets/dashboard.png" width="32%" alt="Dashboard widget">
+  <img src="docs/widgets/activity-preview.png" width="32%" alt="Activity preview widget">
+  <img src="docs/widgets/candidates.png" width="32%" alt="Candidates widget">
+</p>
+<p align="center"><sub>Dashboard &bull; Activity preview before sending &bull; Contributions found by a review or a mailbox harvest</sub></p>
+
 
 ```
 python3 widgets/render.py widgets/dashboard.html data.json            # inline fragment
