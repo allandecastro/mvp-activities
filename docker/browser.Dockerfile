@@ -10,6 +10,6 @@ COPY docker/browser-start.sh /usr/local/bin/browser-start.sh
 RUN chmod 755 /usr/local/bin/browser-start.sh
 USER browser
 ENV DISPLAY=:1
-EXPOSE 6080 9222
+EXPOSE 5900 6080 9222
 VOLUME /home/browser/profile
 ENTRYPOINT ["tini", "--", "/usr/local/bin/browser-start.sh"]

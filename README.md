@@ -194,9 +194,12 @@ Add this repository from **Customize** in the Chat view (Agent Plugins).
 
 ### Docker (optional)
 
-The plugin does not need Docker. Use it if you would rather not have the sign-in browser on your
-computer, or to run the server in a container (a home server, your own agent harness). The
-browser container shows its window in a web page, `http://localhost:6080`, where you sign in.
+The plugin does not need Docker: without it, the sign-in opens in a window of Edge or Chrome on
+your computer. Use Docker when the browser cannot run where the server runs (a home server, your
+own agent harness). The browser container then shows its screen two ways, both on this computer
+only and both behind the same password: a web page, `http://localhost:6080/vnc.html`, or a desktop
+VNC client on `localhost:5900` (on a Mac, Finder, Cmd+K, `vnc://localhost:5900` opens Screen
+Sharing).
 
 Pick a password of up to 8 characters for that page (VNC limit), then start the browser once:
 

@@ -13,8 +13,9 @@ x11vnc -storepasswd "$VNC_PASSWORD" "$HOME/.vnc/passwd" >/dev/null
 
 Xvfb :1 -screen 0 1280x900x24 -nolisten tcp &
 sleep 1
-# VNC listens on loopback only; noVNC on 6080 is the only way in, and it asks for the password.
-x11vnc -display :1 -rfbauth "$HOME/.vnc/passwd" -localhost -rfbport 5900 -forever -shared -quiet &
+# Both ways in ask for the password: noVNC (a web page) on 6080, and VNC on 5900 for a desktop
+# client. docker-compose.yml publishes them on 127.0.0.1 only.
+x11vnc -display :1 -rfbauth "$HOME/.vnc/passwd" -rfbport 5900 -forever -shared -quiet &
 websockify --web /usr/share/novnc 6080 127.0.0.1:5900 >/dev/null 2>&1 &
 # Chromium listens on loopback only (it ignores other addresses): relay it for the server container.
 socat TCP-LISTEN:9222,fork,reuseaddr TCP:127.0.0.1:9223 &

@@ -12,7 +12,8 @@ services:
     environment:
       VNC_PASSWORD: ${MVP_VNC_PASSWORD:-} # required: the container refuses to start without it
     ports:
-      - "127.0.0.1:6080:6080" # sign-in page, on this computer only; 9222 is never published
+      - "127.0.0.1:6080:6080" # sign-in page in your browser, on this computer only
+      - "127.0.0.1:5900:5900" # the same screen for a desktop VNC client; 9222 is never published
     volumes:
       - browser-profile:/home/browser/profile
     shm_size: 1gb

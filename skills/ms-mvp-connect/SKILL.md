@@ -41,8 +41,9 @@ prompt, a password change).
 
    When `mvp_login` returns `remoteBrowser` (the browser runs in a container, see "Run with Docker"
    in the README), no window opens on the user's computer. Give them the page its `next` names
-   (for example `http://localhost:6080/vnc.html`): they open it in their usual browser, enter the
-   page password they chose for the container, and sign in in the browser shown there. Never ask for
+   (for example `http://localhost:6080/vnc.html`): they open it in their usual browser, or open
+   `vnc://localhost:5900` in a desktop VNC client, enter the password they chose for the
+   container, and sign in in the browser shown there. Never ask for
    that page password either.
 
 4. **Confirm.** Call `mvp_status` again.
