@@ -70,8 +70,13 @@ into the portal form.
 A recap carousel built by **ms-mvp-wrapped** from the activities logged on the portal, here without
 the MVP logo (each MVP adds their own copy from the brand kit). Every figure comes from the portal.
 
-Each carousel carries a small credit, "Get yours at github.com/allandecastro/mvp-activities", on every
-slide: under the name on the cover, at the bottom of the others. To remove it, ask
+**The MVP logo is not included.** It is licensed to each MVP. To have it on your Wrapped, use your
+own copy of the *MVP Program Brand Kit* that the MVP program provides, and give the agent the path of
+its folder when it asks. It stays on your computer: the plugin downloads nothing, and the kit must
+never be added to this repository. Without it, the carousel uses the same colors, with no logo.
+
+Each carousel carries a small credit, "Get yours at github.com/allandecastro/mvp-activities", at the
+bottom of every slide. To remove it, ask
 your agent for a Wrapped without the credit, or put `"credit": false` in the `extra.json` file the
 skill uses.
 

@@ -65,3 +65,9 @@ prompt, a password change).
 - Do not type into the browser window: the user signs in themselves.
 - Everything lives in `~/.mvp-activities` on the user's computer (email, token, browser profile).
   To disconnect, the user deletes that folder.
+
+## Optional: MVP logo for the Wrapped
+
+When the setup is done, tell the user in one line that the Wrapped carousel can show the MVP logo if
+they give the folder of their own *MVP Program Brand Kit* (provided by the MVP program; the plugin
+never downloads it and does not ship it). It is only needed for the Wrapped and can be given later.

@@ -26,7 +26,8 @@ Ask, in one round:
   (renewals run from March to March). The cover says "My MVP year" only for an award cycle, and
   "My year in the community" for a calendar year.
 - **Language** of the slides: `en` or `fr`.
-- **MVP brand kit folder**: the "MVP Program Brand Kit" the user downloaded from the MVP program.
+- **MVP brand kit folder**: the "MVP Program Brand Kit" the user downloaded from the MVP program
+  (their own copy: never download it, copy it into the plugin or commit it).
   The plugin does not ship it: the logo guide is confidential and the logo is licensed to each MVP.
   Without it, the carousel is built with the same colors and no logo.
 - **Cover**: the profile photo (the one on their public MVP profile, saved as a file, or any photo
@@ -86,8 +87,8 @@ Without `highlights`, the script uses activities flagged High Impact (up to thre
 ```
 
 The carousel credits the project with a small "Get yours at github.com/allandecastro/mvp-activities"
-line on every slide (under the name on the cover, away from the logo; at the bottom of the
-others). It is on by default. Tell the user it is there when you deliver the PDF, and set `"credit": false` in
+line at the bottom of every slide; on a cover that has the MVP logo it moves to the left, so
+the logo keeps its clear space. It is on by default. Tell the user it is there when you deliver the PDF, and set `"credit": false` in
 `extra.json` if they want it removed.
 
 `hero` is one big figure (or two side by side), `stats` up to three smaller cards below it, `bars` a

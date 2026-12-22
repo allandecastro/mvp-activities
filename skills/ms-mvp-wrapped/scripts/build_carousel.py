@@ -238,8 +238,7 @@ def slides_for(acts, a, extra, logos):
     S.append(('b13', 'both', '<div class="label lb">%s</div><div class="mega">%s</div><div class="title lb">%s</div>'
               '<div class="who%s">%s<div><b>%s%s</b><span>%s</span></div></div>%s' % (
                   e(lang['cover1_cal'] if calendar else lang['cover1']), e(y_label), e(lang['cover2']), ' withphoto' if photo else '', photo, e(a.name),
-                  flag, e(a.category or ''), logo) + (
-                  '<div class="cover-credit">%s <b>%s</b></div>' % (e(LANG_CREDIT[a.lang]), e(REPO)) if extra.get('credit') is not False else '')))
+                  flag, e(a.category or ''), logo)))
 
     ms = months_between(a.frm, a.to)
     per = collections.Counter(x['date'][:7] for x in acts)
@@ -405,7 +404,7 @@ body{font-family:Selawik,"Segoe UI",sans-serif;color:#fff}
 .top,.bottom{position:absolute;left:96px;right:96px;display:flex;justify-content:space-between;align-items:center;font-size:24px;z-index:2;opacity:.8}
 .top{top:64px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;font-size:20px;right:300px}
 .bottom{bottom:60px;justify-content:flex-end}
-.bottom.split{justify-content:flex-end;gap:44px;opacity:1}.bottom.split .pg{opacity:.8}.repo{font-size:18px;letter-spacing:.01em}.repo b{font-weight:600}
+.bottom.split{justify-content:flex-end;gap:44px;opacity:1}.bottom.split .pg{opacity:.8}.repo{font-size:18px;letter-spacing:.01em}.repo.left{position:absolute;left:-14px;padding:6px 14px;border-radius:8px;background:%(b13)s}.repo b{font-weight:600}
 .pg{display:inline-flex;align-items:center;gap:16px;font-size:22px}
 .cover .bottom{bottom:30px}
 .body{position:relative;z-index:2}
@@ -468,7 +467,9 @@ def render(S, a, fonts, credit=True):
         top = 'MVP · Wrapped' if i == 0 or last else '%s · MVP Wrapped' % a.name
         # small project link at the bottom of the inner slides (the cover keeps the logo alone, the
         # last slide has its own "Get yours at" line)
-        foot = '<span class="repo">%s <b>%s</b></span>' % (e(LANG_CREDIT[a.lang]), e(REPO)) if credit and kind == '' else ''
+        foot = '<span class="repo">%s <b>%s</b></span>' % (e(LANG_CREDIT[a.lang]), e(REPO)) if credit and kind != 'outro' else ''
+        if foot and kind == 'cover' and 'class="logo"' in body:
+            foot = foot.replace('class="repo"', 'class="repo left"')  # keep the logo's clear space free
         pages.append('<section class="slide bg-%s %s">%s<div class="top"><span>%s</span></div>'
                      '<div class="body">%s</div><div class="bottom%s">%s<span class="pg">%d / %d %s</span></div></section>' % (
                          bg, kind, deco(dk, line) if dk != 'none' else '', e(top), body, ' split' if foot else '', foot,
