@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "mvp-activities",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Set up, log, review, harvest and export Microsoft MVP portal activities: sign in through your own browser, create entries from a link after your approval with duplicate checks, find unlogged contributions in your mailbox, keep metrics, check writing.",
   "author": {
     "name": "Allan De Castro"

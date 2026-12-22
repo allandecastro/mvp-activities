@@ -8,8 +8,8 @@ Usage:
 
 ACTIVITIES.json is the output of mvp_list_activities (an object with "activities", or a bare list).
 EXTRA.json holds only figures and words the user gave (never estimates):
-  {"stats": [{"value": "110", "label": "speakers at PPFS"}], "highlights": ["Title"],
-   "stat_slides": [{"label": "PPFS 2026", "hero": {"value": "107", "label": "speakers"},
+  {"stats": [{"value": "120", "label": "attendees at my user group"}], "highlights": ["Title"],
+   "stat_slides": [{"label": "Community Summit", "hero": {"value": "80", "label": "speakers"},
                     "stats": [{"value": "73", "label": "sessions"}], "bars": {"caption": "...", "values": [3, 8]}}],
    "events": ["PPCC", "EPPC"], "thanks": "...", "next": "...", "archetype": false}
 --brand-kit points to the user's own copy of the MVP Program Brand Kit (from the MVP program).
@@ -41,7 +41,7 @@ L = {
                          oss=('The Builder', '{n} of my {t} contributions were open source.'),
                          feedback=('The Product Shaper', '{n} of my {t} contributions were product feedback.'),
                          community=('The Connector', '{n} of my {t} contributions were community roles.')),
-               tm='Microsoft is a registered trademark of Microsoft Corporation in the United States and/or other countries.',
+               tm='Microsoft is a registered trademark of Microsoft Corporation in the United States and/or other countries.', credit='Get yours at',
                **{'and': '&'}, arch_second='And {n} {what}.',
                arch_what=dict(talks='talks', content='pieces of content', oss='open source projects',
                               feedback='product feedback contributions', community='community roles')),
@@ -58,7 +58,7 @@ L = {
                          oss=('Le Bâtisseur', '{n} de mes {t} contributions étaient de l’open source.'),
                          feedback=('L’Influenceur produit', '{n} de mes {t} contributions étaient du feedback produit.'),
                          community=('Le Connecteur', '{n} de mes {t} contributions étaient des rôles communautaires.')),
-               tm='Microsoft is a registered trademark of Microsoft Corporation in the United States and/or other countries.',
+               tm='Microsoft is a registered trademark of Microsoft Corporation in the United States and/or other countries.', credit='Le vôtre sur',
                **{'and': '&'}, arch_second='Et {n} {what}.',
                arch_what=dict(talks='talks', content='contenus', oss='projets open source',
                               feedback='contributions de feedback produit', community='rôles communautaires')),
@@ -372,15 +372,19 @@ def slides_for(acts, a, extra, logos):
         S.append(('db', 'circuit' if len(g['stats']) <= 4 else 'none', '<div class="label lb">%s</div><div class="grid">%s</div>' % (e(g.get('label') or lang['numbers']), cells)))  # six cards leave no room for the line art
 
     nxt = extra.get('next') or lang['next'].format(y=int(a.to[:4]) + 1)
+    # small line pointing to the project that made the carousel; "credit": false in extra.json removes it
+    credit = '' if extra.get('credit') is False else '<div class="credit%s">%s <b>%s</b></div>' % (
+        ' up' if logos.get('bb') else '', e(lang['credit']), e(REPO))
     logo = '<img class="logo" src="%s" alt="Microsoft MVP">' % logos['bb'] if logos.get('bb') else ''
     S.append(('bb', 'stars', '<div class="title">%s</div><div class="sub w">%s</div><div class="big lb">%s</div>'
               '<div class="who"><div><b>%s</b><span>%s</span></div></div>%s%s' % (
                   e(lang['thanks']), e(extra.get('thanks') or lang['thanks_sub']), e(nxt), e(a.name), e(a.handle or ''),
-                  logo, '<div class="tm">%s</div>' % e(lang['tm']) if logo else '')))
+                  logo, ('<div class="tm">%s</div>' % e(lang['tm']) if logo else '') + credit)))
     return S
 
 
 DARK = {'bb', 'b13', 'db', 'b'}
+REPO = 'github.com/allandecastro/mvp-activities'
 
 CSS = """
 @font-face{font-family:Selawik;font-weight:300;src:url(%(light)s)}
@@ -413,6 +417,7 @@ body{font-family:Selawik,"Segoe UI",sans-serif;color:#fff}
 .who{margin-top:80px;display:flex;align-items:center;gap:32px}.who>div{display:flex;flex-direction:column;gap:10px}.who b{font-size:56px;font-weight:700;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:20px}.who span{font-size:34px;font-weight:300;color:%(lb)s}.photo{width:168px;height:168px;border-radius:50%%;object-fit:cover;border:5px solid %(b7)s;flex:none}.flag{width:48px;height:32px;border-radius:4px;box-shadow:0 0 0 1.5px rgba(255,255,255,.35);object-fit:cover}
 .logo{position:absolute;right:0;bottom:56px;width:420px;height:auto;z-index:2}
 .slide.cover .body,.slide.outro .body{position:static}
+.credit{position:absolute;left:96px;right:96px;bottom:62px;font-size:19px;opacity:.75;z-index:3}.credit b{font-weight:600}.credit.up{bottom:150px;right:360px}.credit{white-space:nowrap}
 .tm{position:absolute;left:96px;right:520px;bottom:62px;font-size:15px;line-height:1.4;opacity:.55;z-index:3}
 .chips{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px}
 .chip{font-size:36px;font-weight:700;padding:14px 30px;border-radius:999px;border:2.5px solid %(b7)s;background:rgba(44,139,217,.14)}
@@ -492,6 +497,46 @@ def to_pdf(browser, html_path, pdf_path):
     return os.path.exists(pdf_path) and os.path.getsize(pdf_path) > 0
 
 
+def set_pdf_info(path, info):
+    """Set the PDF properties without pypdf: blank the browser's Info dictionary in place, then
+    append an incremental update that redefines it. Works on the classic xref table that Chrome and
+    Edge write; returns False on anything else and leaves the file as it was."""
+    import re
+    try:
+        data = open(path, 'rb').read()
+        sx = int(re.findall(rb'startxref\s+(\d+)', data)[-1])
+        if not data[sx:sx + 4] == b'xref':
+            return False
+        trailer = data[data.rindex(b'trailer'):]
+        size = int(re.search(rb'/Size\s+(\d+)', trailer).group(1))
+        root = re.search(rb'/Root\s+(\d+\s+\d+\s+R)', trailer).group(1)
+        m = re.search(rb'/Info\s+(\d+)\s+0\s+R', trailer)
+        num = int(m.group(1)) if m else size
+        buf = bytearray(data)
+        if m:  # blank the old dictionary so the browser signature is gone from the file
+            sub = re.match(rb'xref\s+(\d+)\s+(\d+)\s+', data[sx:])
+            first = int(sub.group(1))
+            entry = sx + sub.end() + (num - first) * 20
+            off = int(data[entry:entry + 10])
+            start = data.index(b'<<', off)
+            end = data.index(b'endobj', off)
+            close = data.rindex(b'>>', start, end)
+            buf[start + 2:close] = b' ' * (close - start - 2)
+        hexs = lambda v: b'<FEFF' + v.encode('utf-16-be').hex().upper().encode() + b'>'
+        body = b''.join(b'/' + k.encode() + b' ' + hexs(v) + b' ' for k, v in info.items())
+        if not buf.endswith(b'\n'):
+            buf += b'\n'
+        obj_off = len(buf)
+        buf += b'%d 0 obj\n<< ' % num + body + b'>>\nendobj\n'
+        xref_off = len(buf)
+        buf += b'xref\n%d 1\n%010d 00000 n \n' % (num, obj_off)
+        buf += b'trailer\n<< /Size %d /Root %s /Info %d 0 R /Prev %d >>\nstartxref\n%d\n%%%%EOF\n' % (
+            max(size, num + 1), root, num, sx, xref_off)
+        open(path, 'wb').write(bytes(buf))
+        return True
+    except Exception:
+        return False
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('activities')
@@ -556,7 +601,8 @@ def main():
         with open(a.out, 'wb') as f:
             w.write(f)
     except Exception:
-        summary['metadata'] = 'Install pypdf to set the PDF author; the file still shows the browser as creator.'
+        if not set_pdf_info(a.out, {'Title': 'MVP Wrapped %s' % a.to[:4], 'Author': a.name, 'Creator': a.name, 'Producer': a.name}):
+            summary['metadata'] = 'Could not set the PDF author; the file still shows the browser as creator.'
     if a.png:
         os.makedirs(a.png, exist_ok=True)
         if shutil.which('pdftoppm'):

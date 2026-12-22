@@ -6,7 +6,7 @@ description: >
   "review my MVP activities", "what am I missing on the MVP portal", "check my contributions for
   the last 12 months", "review this nomination page".
 metadata:
-  version: "0.10.0"
+  version: "0.11.0"
 ---
 
 # Review MVP activities

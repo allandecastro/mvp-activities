@@ -5,7 +5,7 @@ description: >
   LinkedIn: a carousel (PDF document post) built from the activities logged on the MVP portal.
   Triggers: "make my MVP Wrapped", "LinkedIn carousel of my MVP year", "year in review carousel".
 metadata:
-  version: "0.10.0"
+  version: "0.11.0"
 ---
 
 # MVP Wrapped carousel
@@ -62,9 +62,10 @@ dates, so a 27 May talk does not land on 26 May.
 ```json
 {
   "highlights": ["Talk or project title", "..."],
-  "stats": [{"value": "110", "label": "speakers at PPFS 2026, which I co-organize"}],
-  "events": ["PPCC", "EPPC", "PPFS"],
+  "stats": [{"value": "120", "label": "attendees at the user group I run"}],
+  "events": ["Conference A", "Conference B"],
   "thanks": "One line of thanks in the user's words",
+  "credit": true,
   "next": "Closing line, e.g. See you in 2027"
 }
 ```
@@ -76,13 +77,16 @@ Without `highlights`, the script uses activities flagged High Impact (up to thre
 
 ```json
 "stat_slides": [
-  {"label": "PPFS 2026, which I co-organize", "bg": "b13",
+  {"label": "Community Summit 2026, which I co-organize", "bg": "b13",
    "hero": [{"value": "110", "label": "speakers"}, {"value": "75", "label": "sessions"}]},
   {"label": "Community", "hero": {"value": "12K", "label": "readers"},
    "stats": [{"value": "40", "label": "posts"}],
    "bars": {"caption": "Posts per month", "values": [3, 8, 4, 10, 13, 24, 18, 12, 20, 14, 11, 3]}}
 ]
 ```
+
+The last slide carries a small "Get yours at github.com/allandecastro/mvp-activities" line; set
+`"credit": false` to remove it.
 
 `hero` is one big figure (or two side by side), `stats` up to three smaller cards below it, `bars` a
 small monthly chart that highlights the highest value, `bg` one of `bb`, `b13`, `db`. Every figure

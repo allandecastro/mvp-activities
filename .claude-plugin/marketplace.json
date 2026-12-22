@@ -11,7 +11,7 @@
       "name": "mvp-activities",
       "source": "./",
       "description": "Set up, log, review, harvest and export Microsoft MVP portal activities: sign in through your own browser, create entries from a link after your approval with duplicate checks, find unlogged contributions in your mailbox, keep metrics, check writing.",
-      "version": "0.10.0"
+      "version": "0.11.0"
     }
   ]
 }

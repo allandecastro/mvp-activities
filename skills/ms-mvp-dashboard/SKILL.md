@@ -4,7 +4,7 @@ description: >
   This skill should be used when the user wants to see their Microsoft MVP activities visually.
   Triggers: "show my MVP dashboard", "visualize my contributions", "how is my MVP year looking".
 metadata:
-  version: "0.10.0"
+  version: "0.11.0"
 ---
 
 # MVP activities dashboard
@@ -16,7 +16,9 @@ is needed for the rendering; the data comes from `mvp_list_activities` or a past
 
 ## Data
 
-1. Get the activities: `mvp_list_activities` (compact), or the user's pasted "My Activities" list.
+1. Get the activities: `mvp_list_activities` with `details=true` (the list alone has no technology
+   areas or URLs; `details` reads each activity, which takes a few seconds), or the user's pasted
+   "My Activities" list. Without technology areas, say so rather than showing an empty breakdown.
 2. Window: the rolling 12 months ending today, unless the user gives a start date.
 3. The widget computes the figures itself. Without the widget, compute with code, not by eye:
    - count per month (every month of the window, zeros included) and per activity type;

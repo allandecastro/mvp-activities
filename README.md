@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.10.0-0078D4?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/version-0.11.0-0078D4?style=for-the-badge" alt="Version">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2EA043?style=for-the-badge" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/community-not%20affiliated%20with%20Microsoft-6E7781?style=for-the-badge" alt="Community project">
 </p>

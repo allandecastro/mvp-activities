@@ -17,7 +17,7 @@ const API = `${API_HOST.startsWith('127.0.0.1') || API_HOST.startsWith('localhos
 const LOGIN_URL = (process.env.MVP_LOGIN_URL && !process.env.MVP_LOGIN_URL.startsWith('${'))
   ? process.env.MVP_LOGIN_URL
   : 'https://mvp.microsoft.com/en-US/account/'
-const SERVER_INFO = { name: 'mvp-portal', version: '0.10.0' }
+const SERVER_INFO = { name: 'mvp-portal', version: '0.11.0' }
 const CONFIG_DIR = (process.env.MVP_CONFIG_DIR && !process.env.MVP_CONFIG_DIR.startsWith('${'))
   ? process.env.MVP_CONFIG_DIR
   : join(homedir(), '.mvp-activities')
@@ -276,6 +276,30 @@ function compact(a) {
   }
 }
 
+// The list endpoint returns summaries without technology areas or URL. On request, read each
+// activity in full (four at a time) and merge, so the dashboard and exports have those fields.
+async function addDetails(rows) {
+  let next = 0
+  const worker = async () => {
+    while (next < rows.length) {
+      const k = next++
+      const id = rows[k].c.id
+      if (id == null) continue
+      try {
+        const full = await call(`/Activities/${encodeURIComponent(id)}`)
+        if (full && typeof full === 'object') {
+          rows[k].a = { ...rows[k].a, ...full }
+          rows[k].c = compact(rows[k].a)
+        }
+      } catch {
+        // keep the summary for this one
+      }
+    }
+  }
+  await Promise.all([1, 2, 3, 4].map(worker))
+  return rows
+}
+
 function normalizeDate(d) {
   if (typeof d !== 'string') throw new UserError('date must be a string (YYYY-MM-DD).')
   if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return `${d}T12:00:00.000Z` // noon UTC: same calendar day in every time zone
@@ -491,6 +515,7 @@ const TOOLS = [
         path: { type: 'string', description: 'Optional absolute output path' },
         from: { type: 'string', description: 'Optional start date YYYY-MM-DD' },
         to: { type: 'string', description: 'Optional end date YYYY-MM-DD' },
+        details: { type: 'boolean', description: 'Read each activity in full so the export has technology areas and URLs (one extra call per activity, slower)' },
       },
     },
     run: async (args) => {
@@ -500,6 +525,7 @@ const TOOLS = [
       if (args.from) rows = rows.filter((x) => x.c.date >= args.from)
       if (args.to) rows = rows.filter((x) => x.c.date <= args.to)
       rows.sort((x, y) => (x.c.date < y.c.date ? 1 : -1))
+      if (args.details) rows = await addDetails(rows)
       const ext = format === 'markdown' ? 'md' : format
       const today = new Date().toISOString().slice(0, 10)
       const out = args.path || join(CONFIG_DIR, 'exports', `mvp-activities-${today}.${ext}`)
@@ -540,6 +566,7 @@ const TOOLS = [
         title_contains: { type: 'string', description: 'Case-insensitive text to find in titles' },
         raw: { type: 'boolean', description: 'Return full portal objects instead of a compact list' },
         limit: { type: 'number', description: 'Maximum number of items to return (default 500)' },
+        details: { type: 'boolean', description: 'Read each returned activity in full to add its technology areas and URL (one extra call per activity, slower). Use it for a technology breakdown.' },
       },
     },
     run: async (args) => {
@@ -554,10 +581,12 @@ const TOOLS = [
       }
       list.sort((x, y) => (x.c.date < y.c.date ? 1 : -1))
       const limit = args.limit || 500
+      let page = list.slice(0, limit)
+      if (args.details) page = await addDetails(page)
       return {
         total: all.length,
         returned: Math.min(list.length, limit),
-        activities: list.slice(0, limit).map((x) => (args.raw ? x.a : x.c)),
+        activities: page.map((x) => (args.raw ? x.a : x.c)),
       }
     },
   },

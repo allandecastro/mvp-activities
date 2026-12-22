@@ -6,7 +6,7 @@ description: >
   activities. Triggers: "snapshot my MVP metrics", "save my GitHub traffic", "set up a weekly
   metrics snapshot".
 metadata:
-  version: "0.10.0"
+  version: "0.11.0"
 ---
 
 # Snapshot contribution metrics

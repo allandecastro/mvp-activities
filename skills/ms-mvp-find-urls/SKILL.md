@@ -5,7 +5,7 @@ description: >
   an activity to log has no URL. Triggers: "find the URL of my session", "where is the page of my
   talk", "find the Learn link of my article".
 metadata:
-  version: "0.10.0"
+  version: "0.11.0"
 ---
 
 # Find URLs for MVP activities

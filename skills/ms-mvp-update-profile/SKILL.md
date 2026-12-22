@@ -5,7 +5,7 @@ description: >
   headline, biography, job title, employer, contact email, social links, photo.
   Triggers: "update my MVP profile", "refresh my MVP bio", "is my MVP profile up to date".
 metadata:
-  version: "0.10.0"
+  version: "0.11.0"
 ---
 
 # Update the MVP profile
