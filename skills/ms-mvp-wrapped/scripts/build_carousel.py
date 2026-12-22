@@ -373,8 +373,7 @@ def slides_for(acts, a, extra, logos):
 
     nxt = extra.get('next') or lang['next'].format(y=int(a.to[:4]) + 1)
     # small line pointing to the project that made the carousel; "credit": false in extra.json removes it
-    credit = '' if extra.get('credit') is False else '<div class="credit%s">%s <b>%s</b></div>' % (
-        ' up' if logos.get('bb') else '', e(lang['credit']), e(REPO))
+    credit = ''  # the credit sits in the footer of every slide (see render)
     logo = '<img class="logo" src="%s" alt="Microsoft MVP">' % logos['bb'] if logos.get('bb') else ''
     S.append(('bb', 'stars', '<div class="title">%s</div><div class="sub w">%s</div><div class="big lb">%s</div>'
               '<div class="who"><div><b>%s</b><span>%s</span></div></div>%s%s' % (
@@ -404,9 +403,8 @@ body{font-family:Selawik,"Segoe UI",sans-serif;color:#fff}
 .top,.bottom{position:absolute;left:96px;right:96px;display:flex;justify-content:space-between;align-items:center;font-size:24px;z-index:2;opacity:.8}
 .top{top:64px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;font-size:20px;right:300px}
 .bottom{bottom:60px;justify-content:flex-end}
-.bottom.split{justify-content:flex-end;gap:44px;opacity:1}.bottom.split .pg{opacity:.8}.repo{font-size:18px;letter-spacing:.01em}.repo.left{position:absolute;left:-14px;padding:6px 14px;border-radius:8px;background:%(b13)s}.repo b{font-weight:600}
+.bottom.split{justify-content:flex-end;gap:44px;opacity:1}.bottom.split .pg{opacity:.8}.repo{font-size:18px;letter-spacing:.01em}.repo b{font-weight:600}
 .pg{display:inline-flex;align-items:center;gap:16px;font-size:22px}
-.cover .bottom{bottom:30px}
 .body{position:relative;z-index:2}
 .label{font-size:38px;font-weight:400;margin-bottom:16px;opacity:.85}
 .lb{color:%(lb)s;opacity:1}.lb2{color:%(b1)s;opacity:1}.blue{color:%(b)s}.w{color:#fff}
@@ -418,10 +416,10 @@ body{font-family:Selawik,"Segoe UI",sans-serif;color:#fff}
 .bg-ow .sub,.bg-ww .sub{color:%(dg)s;opacity:1}
 .who{margin-top:80px;display:flex;align-items:center;gap:32px}.who>div{display:flex;flex-direction:column;gap:10px}.who b{font-size:56px;font-weight:700;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:20px}.who span{font-size:34px;font-weight:300;color:%(lb)s}.photo{width:168px;height:168px;border-radius:50%%;object-fit:cover;border:5px solid %(b7)s;flex:none}.flag{width:48px;height:32px;border-radius:4px;box-shadow:0 0 0 1.5px rgba(255,255,255,.35);object-fit:cover}
 .cover-credit{display:inline-block;position:relative;z-index:3;margin:40px 0 0 -14px;padding:6px 14px;border-radius:8px;background:%(b13)s;font-size:19px;color:#fff}.cover-credit b{font-weight:600}
-.logo{position:absolute;right:0;bottom:56px;width:420px;height:auto;z-index:2}
+.logo{position:absolute;right:0;bottom:150px;width:420px;height:auto;z-index:2}
 .slide.cover .body,.slide.outro .body{position:static}
 .credit{position:absolute;left:96px;right:96px;bottom:62px;font-size:19px;z-index:3}.credit b{font-weight:600}.credit.up{bottom:150px;right:360px}.credit{white-space:nowrap}
-.tm{position:absolute;left:96px;right:520px;bottom:62px;font-size:15px;line-height:1.4;opacity:.55;z-index:3}
+.tm{position:absolute;left:96px;right:520px;bottom:118px;font-size:15px;line-height:1.4;opacity:.55;z-index:3}
 .chips{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px}
 .chip{font-size:36px;font-weight:700;padding:14px 30px;border-radius:999px;border:2.5px solid %(b7)s;background:rgba(44,139,217,.14)}
 .list{margin-top:52px;max-width:888px;border-top:2px solid rgba(255,255,255,.22)}
@@ -467,9 +465,7 @@ def render(S, a, fonts, credit=True):
         top = 'MVP · Wrapped' if i == 0 or last else '%s · MVP Wrapped' % a.name
         # small project link at the bottom of the inner slides (the cover keeps the logo alone, the
         # last slide has its own "Get yours at" line)
-        foot = '<span class="repo">%s <b>%s</b></span>' % (e(LANG_CREDIT[a.lang]), e(REPO)) if credit and kind != 'outro' else ''
-        if foot and kind == 'cover' and 'class="logo"' in body:
-            foot = foot.replace('class="repo"', 'class="repo left"')  # keep the logo's clear space free
+        foot = '<span class="repo">%s <b>%s</b></span>' % (e(LANG_CREDIT[a.lang]), e(REPO)) if credit else ''
         pages.append('<section class="slide bg-%s %s">%s<div class="top"><span>%s</span></div>'
                      '<div class="body">%s</div><div class="bottom%s">%s<span class="pg">%d / %d %s</span></div></section>' % (
                          bg, kind, deco(dk, line) if dk != 'none' else '', e(top), body, ' split' if foot else '', foot,
