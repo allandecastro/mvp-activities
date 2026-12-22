@@ -1,0 +1,9 @@
+.mvp-activities/
+*token*
+.env*
+*Brand Kit*/
+*brand-kit*/
+*.plugin
+__pycache__/
+.DS_Store
+node_modules/

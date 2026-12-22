@@ -1,0 +1,121 @@
+<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Contributions found that may not be logged on the MVP portal, with selection to log them</h2>
+<style>
+.mvpc{font-family:var(--font-sans,system-ui,sans-serif);color:var(--text-primary,#1a1a1a);padding:.5rem 0 1rem;font-size:14px}
+.mvpc .sum{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:12px;font-size:13px;color:var(--text-secondary,#666)}
+.mvpc .sum b{font-weight:500;color:var(--text-primary,#1a1a1a);font-size:15px;margin-right:4px}
+.mvpc .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.mvpc input[type=search],.mvpc select{font:inherit;font-size:13px;height:32px;padding:0 10px;border-radius:var(--radius,8px);border:.5px solid var(--border-strong,#bbb);background:transparent;color:inherit}
+.mvpc input[type=search]{flex:1;min-width:160px}
+.mvpc .seg{display:inline-flex;border:.5px solid var(--border-strong,#bbb);border-radius:var(--radius,8px);overflow:hidden}
+.mvpc .seg button{border:0;border-radius:0;height:30px}
+.mvpc .seg button+button{border-left:.5px solid var(--border-strong,#bbb)}
+.mvpc button{font:inherit;font-size:13px;padding:0 11px;height:32px;border-radius:var(--radius,8px);border:.5px solid var(--border-strong,#bbb);background:transparent;color:inherit;cursor:pointer}
+.mvpc button[aria-pressed=true]{background:var(--fill-ghost-selected,rgba(127,127,127,.16))}
+.mvpc .link{border:0;height:auto;padding:0;color:var(--text-accent,#185fa5)}
+.mvpc .primary{background:var(--fill-primary,#191919);color:var(--on-primary,#fff);border-color:transparent}
+.mvpc .list{border-top:.5px solid var(--border-strong,rgba(127,127,127,.4))}
+.mvpc .month{font-size:12px;color:var(--text-secondary,#666);padding:14px 0 4px}
+.mvpc .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-bottom:.5px solid var(--border,rgba(127,127,127,.18))}
+.mvpc .row label{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;cursor:pointer}
+.mvpc .row.off{opacity:.7}
+.mvpc .row.off label{cursor:default}
+.mvpc .right{display:grid;grid-template-columns:auto 96px;gap:10px;align-items:center;font-size:12px;color:var(--text-secondary,#666);white-space:nowrap}
+.mvpc .stack{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.mvpc .act{height:28px;padding:0 10px;font-size:12px;width:96px}
+.mvpc .act.solid{color:var(--text-accent,#185fa5);border-color:var(--border-accent,rgba(24,95,165,.45))}
+.mvpc .act.solid:hover{background:var(--bg-accent,rgba(37,125,224,.1))}
+.mvpc .act:disabled{opacity:.45;cursor:default}
+.mvpc .t{line-height:1.4}
+.mvpc .meta{display:block;font-size:12px;color:var(--text-secondary,#666);margin-top:2px}
+.mvpc .chip{font-size:11px;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.mvpc .new{background:var(--bg-success,rgba(0,138,23,.1));color:var(--text-success,#27500a)}
+.mvpc .maybe{background:var(--bg-warning,rgba(242,166,0,.16));color:var(--text-warning,#633806)}
+.mvpc .logged{background:var(--bg-neutral,rgba(127,127,127,.12));color:var(--text-secondary,#666)}
+.mvpc .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.mvpc .note{font-size:12px;color:var(--text-secondary,#666);min-height:1em}
+.mvpc .empty{padding:16px 0;color:var(--text-secondary,#666);font-size:13px}
+</style>
+<div class="mvpc">
+  <div class="sum" id="sum"></div>
+  <div class="tools">
+    <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden">Search</label>
+    <input type="search" id="q" placeholder="Search a topic">
+    <label for="ty" style="position:absolute;width:1px;height:1px;overflow:hidden">Type</label>
+    <select id="ty"></select>
+    <div class="seg" id="seg"></div>
+  </div>
+  <div style="display:flex;gap:14px;font-size:13px;margin:4px 0 8px">
+    <button class="link" id="all">Select all shown</button>
+    <button class="link" id="none">Clear selection</button>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="foot">
+    <div class="note" id="note" aria-live="polite" aria-atomic="true"></div>
+    <button class="primary" id="go">Log the selection ↗</button>
+  </div>
+</div>
+<script type="application/json" id="mvp-data">__MVP_DATA__</script>
+<script>
+(function(){
+  var D = JSON.parse(document.getElementById('mvp-data').textContent), items = D.items || [];
+  var state = { q: '', type: '', status: 'open' }, picked = {};
+  var SHORT = {'Speaker/Presenter at Third-party Event':'Talk (third party)','Speaker/Presenter at Microsoft Event':'Talk (Microsoft)','Webinar/Online Training/Video/Livestream':'Video or webinar','Open Source/Project/Sample code/Tools':'Open source','Content Feedback and Editing':'Docs feedback'};
+  var LABEL = {new:'New', maybe:'Maybe logged', logged:'Logged'};
+  function short(t){ return SHORT[t] || t || ''; }
+  function esc(s){ var e=document.createElement('span'); e.textContent = s == null ? '' : String(s); return e.innerHTML; }
+  function day(d){ if(!d) return ''; var x=new Date(d.slice(0,10)+'T12:00:00Z'); return x.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}); }
+  function month(d){ var x=new Date(d.slice(0,7)+'-15T12:00:00Z'); return x.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}); }
+  items.forEach(function(it,i){ it._i=i; it._d=(it.dateToLog||it.first||'').slice(0,10); });
+  items.sort(function(a,b){ return a._d < b._d ? 1 : -1; });
+  var c={new:0,maybe:0,logged:0}; items.forEach(function(it){ c[it.status]=(c[it.status]||0)+1; });
+  document.getElementById('sum').innerHTML = '<span><b>'+c.new+'</b>new</span><span><b>'+c.maybe+'</b>maybe logged</span><span><b>'+c.logged+'</b>already logged</span>';
+  var types = {}; items.forEach(function(it){ types[it.type]=(types[it.type]||0)+1; });
+  var sel = document.getElementById('ty');
+  sel.innerHTML = '<option value="">All types</option>' + Object.keys(types).sort().map(function(t){ return '<option value="'+esc(t)+'">'+esc(short(t))+' ('+types[t]+')</option>'; }).join('');
+  var seg = document.getElementById('seg');
+  [['open','To decide'],['new','New'],['maybe','Maybe'],['all','All']].forEach(function(f){
+    var b=document.createElement('button'); b.type='button'; b.textContent=f[1]; b.setAttribute('aria-pressed', f[0]===state.status);
+    b.onclick=function(){ state.status=f[0]; Array.prototype.forEach.call(seg.children,function(x){ x.setAttribute('aria-pressed', x===b); }); draw(); };
+    seg.appendChild(b); });
+  function shown(){ return items.filter(function(it){
+    if (state.status==='open' ? it.status==='logged' : (state.status!=='all' && it.status!==state.status)) return false;
+    if (state.type && it.type!==state.type) return false;
+    if (state.q && (it.topic+' '+(it.evidence||'')).toLowerCase().indexOf(state.q)<0) return false;
+    return true; }); }
+  function draw(){
+    var list = shown(), html = '', cur = '';
+    list.forEach(function(it){
+      var m = it._d.slice(0,7);
+      if (m !== cur) { cur = m; var n = list.filter(function(x){ return x._d.slice(0,7)===m; }).length; html += '<div class="month">'+month(it._d)+' · '+n+'</div>'; }
+      var off = it.status==='logged';
+      var btn = it.status==='new' ? '<button type="button" class="act solid" data-log="'+it._i+'" aria-label="Log '+esc(it.topic)+'">Log ↗</button>'
+        : it.status==='maybe' ? '<button type="button" class="act" data-check="'+it._i+'" aria-label="Compare '+esc(it.topic)+' with the portal">Compare ↗</button>'
+        : '<button type="button" class="act" disabled>Logged</button>';
+      html += '<div class="row'+(off?' off':'')+'"><label><input type="checkbox" data-i="'+it._i+'"'+(picked[it._i]?' checked':'')+(off?' disabled':'')+'>' +
+        '<span class="t">'+esc(it.topic)+'<span class="meta">'+esc(short(it.type))+(it.evidence?' · '+esc(it.evidence):'')+'</span>'+(it.existing?'<span class="meta">On the portal: '+esc(it.existing)+'</span>':'')+'</span></label>' +
+        '<span class="right"><span class="stack"><span>'+day(it._d)+'</span><span class="chip '+esc(it.status)+'">'+(LABEL[it.status]||esc(it.status))+'</span></span>'+btn+'</span></div>';
+    });
+    document.getElementById('list').innerHTML = html || '<div class="empty">Nothing matches these filters.</div>';
+    Array.prototype.forEach.call(document.querySelectorAll('#list input'), function(cb){ cb.onchange=function(){ picked[cb.dataset.i]=cb.checked; count(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('#list [data-log]'), function(b){ b.onclick=function(){ var it=byI[b.dataset.log];
+      ask('Log this MVP activity, with the duplicate check and my approval before sending: '+it.topic+' ('+it.type+', '+it._d+')'+(it.evidence?'. Source: '+it.evidence:'')); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('#list [data-check]'), function(b){ b.onclick=function(){ var it=byI[b.dataset.check];
+      ask('Compare "'+it.topic+'" ('+it._d+') with what is already on my MVP portal'+(it.existing?' ("'+it.existing+'")':'')+' and tell me whether it needs its own entry.'); }; });
+    count();
+  }
+  function count(){ var n = Object.keys(picked).filter(function(k){ return picked[k]; }).length, go=document.getElementById('go'); go.textContent = n ? 'Log the selection ('+n+') ↗' : 'Tick lines to log several at once'; go.disabled = !n; go.style.opacity = n ? 1 : .5; }
+  var byI = {}; items.forEach(function(it){ byI[it._i]=it; });
+  document.getElementById('q').oninput = function(e){ state.q = e.target.value.trim().toLowerCase(); draw(); };
+  sel.onchange = function(){ state.type = sel.value; draw(); };
+  document.getElementById('all').onclick = function(){ shown().forEach(function(it){ if(it.status!=='logged') picked[it._i]=true; }); draw(); };
+  document.getElementById('none').onclick = function(){ picked = {}; draw(); };
+  function ask(text){ var note=document.getElementById('note'); if (typeof sendPrompt === 'function') { sendPrompt(text); } else if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function(){ note.textContent = 'Copied. Paste it in the chat.'; }); } else { note.textContent = text; } }
+  document.getElementById('go').onclick = function(){
+    var list = items.filter(function(it){ return picked[it._i]; });
+    if (!list.length) { document.getElementById('note').textContent = 'Select at least one line first.'; return; }
+    document.getElementById('note').textContent = '';
+    ask('Log these MVP activities one at a time, with the duplicate check and my approval for each:\n' + list.map(function(it,i){ return (i+1)+'. '+it.topic+' ('+it.type+', '+it._d+')'; }).join('\n'));
+  };
+  draw();
+})();
+</script>

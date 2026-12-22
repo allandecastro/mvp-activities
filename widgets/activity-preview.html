@@ -1,0 +1,86 @@
+<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Preview of an MVP activity before it is sent to the portal</h2>
+<style>
+.mvpa{font-family:var(--font-sans,system-ui,sans-serif);color:var(--text-primary,#1a1a1a);padding:.5rem 0 1rem;font-size:14px}
+.mvpa .card{background:var(--surface-2,transparent);border:.5px solid var(--border,rgba(127,127,127,.3));border-radius:12px;padding:1rem 1.25rem}
+.mvpa .head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:.5rem}
+.mvpa .title{font-size:16px;font-weight:500;margin:0;line-height:1.4}
+.mvpa .chip{font-size:12px;padding:3px 10px;border-radius:var(--radius,8px);background:var(--bg-accent,rgba(37,125,224,.12));color:var(--text-accent,#185fa5);white-space:nowrap}
+.mvpa .grid{display:grid;grid-template-columns:150px minmax(0,1fr) auto;column-gap:12px}
+.mvpa .grid>div{padding:8px 0;border-top:.5px solid var(--border,rgba(127,127,127,.18));word-wrap:break-word}
+.mvpa .k{color:var(--text-secondary,#666);font-size:13px}
+.mvpa .v{white-space:pre-wrap;line-height:1.5}
+.mvpa .count{display:block;font-size:11px;color:var(--text-secondary,#666);margin-top:2px}
+.mvpa .over{color:var(--text-danger,#c0392b)}
+.mvpa mark.leak{background:var(--bg-danger,rgba(192,57,43,.14));color:var(--text-danger,#c0392b);padding:0 3px;border-radius:3px}
+.mvpa .box.danger{border-color:var(--border-danger,rgba(192,57,43,.45));background:var(--bg-danger,rgba(192,57,43,.08))}
+.mvpa .fill{color:var(--text-warning,#8a5a00);background:var(--bg-warning,rgba(242,166,0,.16));padding:0 5px;border-radius:4px}
+.mvpa .copy{font:inherit;font-size:12px;height:26px;padding:0 9px;border-radius:var(--radius,8px);border:.5px solid var(--border-strong,#bbb);background:transparent;color:inherit;cursor:pointer}
+.mvpa .box{border:.5px solid var(--border-warning,rgba(242,166,0,.5));background:var(--bg-warning,rgba(242,166,0,.12));border-radius:var(--radius,8px);padding:.75rem 1rem;margin-top:12px;font-size:13px;line-height:1.5}
+.mvpa .ok{border-color:var(--border-success,rgba(0,138,23,.35));background:var(--bg-success,rgba(0,138,23,.08))}
+.mvpa .info{border-color:var(--border,rgba(127,127,127,.3));background:var(--bg-neutral,rgba(127,127,127,.08))}
+.mvpa .box b{font-weight:500}
+.mvpa .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.mvpa .acts button{font:inherit;font-size:13px;height:32px;padding:0 12px;border-radius:var(--radius,8px);border:.5px solid var(--border-strong,#bbb);background:transparent;color:inherit;cursor:pointer}
+.mvpa .acts .primary{background:var(--fill-primary,#191919);color:var(--on-primary,#fff);border-color:transparent}
+.mvpa .note{font-size:12px;color:var(--text-secondary,#666);min-height:1em;margin-top:6px}
+</style>
+<div class="mvpa">
+  <div class="card">
+    <div class="head"><p class="title" id="t"></p><span class="chip" id="ty"></span></div>
+    <div class="grid" id="fields"></div>
+  </div>
+  <div id="boxes"></div>
+  <div class="acts" id="acts"></div>
+  <div class="note" id="note" aria-live="polite" aria-atomic="true"></div>
+</div>
+<script type="application/json" id="mvp-data">__MVP_DATA__</script>
+<script>
+(function(){
+  var D = JSON.parse(document.getElementById('mvp-data').textContent), A = D.activity || {};
+  var note = document.getElementById('note');
+  function esc(s){ var e=document.createElement('span'); e.textContent = s == null ? '' : String(s); return e.innerHTML; }
+  function blank(v){ return v == null || v === '' || (Array.isArray(v) && !v.length); }
+  function val(v){ if (blank(v)) return '<span class="fill">[to fill]</span>'; if (Array.isArray(v)) v = v.join(', '); return esc(v).replace(/\[to fill\]/g,'<span class="fill">[to fill]</span>'); }
+  var TERMS = (D.confidentialTerms||[]).filter(function(t){ return t && t.length > 1; });
+  function leaky(html){ TERMS.forEach(function(t){ var re = new RegExp(esc(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'); html = html.replace(re, function(m){ return '<mark class="leak">'+m+'</mark>'; }); }); return html; }
+  function counted(v, max, pub){ var n=(v||'').length; return (pub ? leaky(val(v)) : val(v))+'<span class="count'+(n>max?' over':'')+'">'+n+' / '+max+(n>max?' · too long':'')+'</span>'; }
+  document.getElementById('t').textContent = A.title || '';
+  document.getElementById('ty').textContent = A.type || '';
+  var rows = [
+    ['Title', counted(A.title,100,true), A.title],
+    ['Primary technology', val(A.primaryTechnology)],
+    ['Additional technologies', val(A.additionalTechnologies)],
+    ['Target audience', val(A.targetAudience)],
+    ['Date', val(A.date)]
+  ];
+  if (A.role !== undefined) rows.push(['Role', val(A.role)]);
+  var m = A.metrics || {}; Object.keys(m).forEach(function(k){ rows.push([esc(k), val(m[k])]); });
+  rows.push(['Activity URL', A.url ? '<a href="'+encodeURI(A.url)+'" target="_blank" rel="noopener">'+esc(A.url)+'</a>' : val(''), A.url]);
+  rows.push(['Description <span class="count">Public</span>', counted(A.description,1000,true), A.description]);
+  rows.push(['Private description <span class="count">Not public</span>', A.privateDescription ? counted(A.privateDescription,1000) : '<span class="count">Empty</span>', A.privateDescription]);
+  var g = document.getElementById('fields'), copies = [];
+  rows.forEach(function(r, i){
+    var c = r[2] ? '<button class="copy" type="button" data-c="'+i+'" aria-label="Copy '+r[0].replace(/<[^>]*>/g,'').replace(/"/g,'')+'">Copy</button>' : '';
+    if (r[2]) copies[i] = r[2];
+    g.insertAdjacentHTML('beforeend','<div class="k">'+r[0]+'</div><div class="v">'+r[1]+'</div><div>'+c+'</div>');
+  });
+  Array.prototype.forEach.call(g.querySelectorAll('.copy'), function(b){ b.onclick=function(){ if (navigator.clipboard) navigator.clipboard.writeText(copies[b.dataset.c]).then(function(){ b.textContent='Copied'; setTimeout(function(){ b.textContent='Copy'; },1500); }); }; });
+  var dups = D.duplicates || [], boxes = document.getElementById('boxes'), html = '';
+  if (dups.length) html += '<div class="box"><b>'+dups.length+' existing activit'+(dups.length>1?'ies look':'y looks')+' similar.</b> Check before sending:<ul style="margin:.4rem 0 0;padding-left:1.1rem">'+dups.map(function(x){ return '<li>'+esc(x.title)+' · '+esc(x.type)+' · '+esc((x.date||'').slice(0,10))+(x.reasons?' <span class="count" style="display:inline">('+esc([].concat(x.reasons).join('; '))+')</span>':'')+'</li>'; }).join('')+'</ul></div>';
+  else if (D.duplicatesChecked) html += '<div class="box ok">No similar activity on the portal.</div>';
+  var leaks = TERMS.filter(function(t){ return [A.title,A.description,A.url].join(' ').toLowerCase().indexOf(t.toLowerCase()) >= 0; });
+  if (leaks.length) html += '<div class="box danger"><b>Confidential in a public field:</b> '+leaks.map(esc).join(', ')+'. Move it to the private description; the portal will refuse to send it as is.</div>';
+  if (/feedback/i.test(A.type||'')) html += '<div class="box info">Product feedback is often under NDA. The description can be public: keep feature names and details in the private description.</div>';
+  var missing = (JSON.stringify(A).match(/\[to fill\]/g)||[]).length + ['title','description','date','url'].filter(function(k){ return blank(A[k]); }).length;
+  if (missing) html += '<div class="box"><b>'+missing+' field'+(missing>1?'s':'')+' still to fill</b> before sending.</div>';
+  boxes.innerHTML = html;
+  function ask(text){ if (typeof sendPrompt === 'function') { sendPrompt(text); } else if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function(){ note.textContent = 'Copied. Paste it in the chat.'; }); } else { note.textContent = text; } }
+  var acts = [];
+  acts.push(['Change something ↗', 'Change the MVP activity "'+A.title+'" before sending: ', false]);
+  if (dups.length) acts.push(['Update the existing one instead ↗', 'Update the existing MVP activity instead of creating "'+A.title+'"', false]);
+  acts.push([dups.length ? 'It is different, send it ↗' : 'Send to the portal ↗', (dups.length ? 'This is a different contribution from the similar ones. ' : '') + 'I approve: send the MVP activity "'+A.title+'" to the portal', true]);
+  var box = document.getElementById('acts');
+  acts.forEach(function(p){ var b=document.createElement('button'); b.type='button'; b.textContent=p[0]; if (p[2]) b.className='primary';
+    b.onclick=function(){ if (p[2] && (missing || leaks.length)) { note.textContent = leaks.length ? 'Move the confidential terms out of the public fields first.' : 'Fill the missing fields first, or ask to change them.'; return; } ask(p[1]); }; box.appendChild(b); });
+})();
+</script>

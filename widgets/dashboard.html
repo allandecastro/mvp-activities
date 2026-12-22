@@ -1,0 +1,99 @@
+<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">MVP activities dashboard: activities per month and type over the review window</h2>
+<style>
+.mvpd{font-family:var(--font-sans,system-ui,sans-serif);color:var(--text-primary,#1a1a1a);padding:.5rem 0 1rem}
+.mvpd .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:1.25rem}
+.mvpd .kpi{background:var(--bg-neutral,rgba(127,127,127,.08));border-radius:var(--radius,8px);padding:.8rem 1rem}
+.mvpd .kpi span{display:block;font-size:13px;color:var(--text-secondary,#666)}
+.mvpd .kpi b{font-size:24px;font-weight:500}
+.mvpd .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--text-secondary,#666);margin:0 0 8px}
+.mvpd .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.mvpd .chart{display:flex;align-items:flex-end;gap:6px;height:180px;border-bottom:1px solid var(--border-strong,#c2c2c2);padding-top:8px}
+.mvpd .col{flex:1;display:flex;flex-direction:column-reverse;gap:2px;height:100%;justify-content:flex-start;cursor:default;position:relative}
+.mvpd .lbl{font-size:11px;color:var(--text-secondary,#666);text-align:center;margin-bottom:2px}
+.mvpd .bar{height:6px;border-radius:3px;background:var(--bg-neutral,rgba(127,127,127,.15));margin-top:3px}
+.mvpd .bar i{display:block;height:100%;border-radius:3px}
+.mvpd .seg{border-radius:2px}
+.mvpd .months{display:flex;gap:6px;font-size:11px;color:var(--text-secondary,#666);margin-top:4px}
+.mvpd .months div{flex:1;text-align:center}
+.mvpd .empty{color:var(--text-danger,#c0392b)}
+.mvpd h3{font-size:15px;font-weight:500;margin:1.5rem 0 .5rem}
+.mvpd ul{margin:0;padding-left:1.1rem;font-size:14px;line-height:1.6}
+.mvpd table{width:100%;border-collapse:collapse;font-size:13px}
+.mvpd td{padding:4px 0;border-bottom:.5px solid var(--border,rgba(127,127,127,.2))}
+.mvpd td:last-child{text-align:right}
+.mvpd button{font:inherit;font-size:13px;padding:6px 12px;border-radius:var(--radius,8px);border:.5px solid var(--border-strong,#aaa);background:transparent;color:inherit;cursor:pointer;margin:1rem 8px 0 0}
+.mvpd .note{font-size:12px;color:var(--text-secondary,#666);min-height:1em}
+</style>
+<div class="mvpd" id="mvpd">
+  <div class="kpis" id="kpis"></div>
+  <div class="legend" id="legend"></div>
+  <div class="chart" id="chart" role="img" aria-label="Activities per month"></div>
+  <div class="months" id="months"></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px">
+    <div><h3>By type</h3><table id="bytype"></table></div>
+    <div><h3>By technology</h3><table id="bytech"></table></div>
+  </div>
+  <h3>Watch</h3>
+  <ul id="watch"></ul>
+  <div id="actions"></div>
+  <div class="note" id="note" aria-live="polite" aria-atomic="true"></div>
+</div>
+<script type="application/json" id="mvp-data">__MVP_DATA__</script>
+<script>
+(function(){
+  var D = JSON.parse(document.getElementById('mvp-data').textContent);
+  var dark = document.documentElement.dataset.mode ? document.documentElement.dataset.mode === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  var COVE = dark ? ['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'] : ['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#ec4647'];
+  var today = new Date((D.today || new Date().toISOString().slice(0,10)) + 'T12:00:00Z');
+  var start = D.windowStart ? new Date(D.windowStart + 'T12:00:00Z') : new Date(Date.UTC(today.getUTCFullYear()-1, today.getUTCMonth(), today.getUTCDate(), 12));
+  var acts = (D.activities || []).filter(function(a){ var d = new Date(a.date.slice(0,10)+'T12:00:00Z'); return d >= start && d <= today; });
+  function esc(s){ var e=document.createElement('span'); e.textContent = s == null ? '' : String(s); return e.innerHTML; }
+  function count(key){ var m={}; acts.forEach(function(a){ var k=a[key]||'Not set'; m[k]=(m[k]||0)+1; }); return Object.keys(m).map(function(k){return [k,m[k]];}).sort(function(x,y){return y[1]-x[1];}); }
+  var SHORT = {'Speaker/Presenter at Third-party Event':'Talk (third party)','Speaker/Presenter at Microsoft Event':'Talk (Microsoft)','Webinar/Online Training/Video/Livestream':'Video or webinar','Open Source/Project/Sample code/Tools':'Open source','Content Feedback and Editing':'Docs feedback'};
+  var SHORT_LC = {}; Object.keys(SHORT).forEach(function(k){ SHORT_LC[k.toLowerCase()] = SHORT[k]; });
+  function short(t){ return SHORT_LC[String(t||'').toLowerCase()] || t; }
+  var types = count('type'), techs = count('primaryTechnology');
+  var shown = types.slice(0,7).map(function(t){return t[0];});
+  var color = {}; shown.forEach(function(t,i){ color[t]=COVE[i]; });
+  function bucket(t){ return color[t] ? t : 'Other'; }
+  if (types.length > 7) color['Other'] = dark ? '#5e5e5e' : '#b3b3b3';
+  var months = [], d = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1));
+  while (d <= today) { months.push(d.toISOString().slice(0,7)); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 1)); }
+  var per = {}; months.forEach(function(m){ per[m] = {}; });
+  acts.forEach(function(a){ var m=a.date.slice(0,7); if (per[m]) { var b=bucket(a.type); per[m][b]=(per[m][b]||0)+1; } });
+  var max = 1; months.forEach(function(m){ var s=0; for (var k in per[m]) s+=per[m][k]; max=Math.max(max,s); });
+  var empty = months.filter(function(m){ return Object.keys(per[m]).length === 0; });
+  var soon = new Date(start.getTime() + 30*86400000);
+  var leaving = acts.filter(function(a){ return new Date(a.date.slice(0,10)+'T12:00:00Z') < soon; });
+  function lastAgo(){ if(!acts.length) return 'none'; var last = acts.map(function(a){return a.date.slice(0,10);}).sort().pop(); var d = Math.round((today - new Date(last+'T12:00:00Z'))/86400000); return d <= 0 ? 'today' : d + (d===1?' day':' days') + ' ago'; }
+  var fmtM = function(m){ return new Date(m+'-15T12:00:00Z').toLocaleString('en', {month:'short'}) + (m.slice(5)==='01' || m===months[0] ? ' ' + m.slice(2,4) : ''); };
+  document.getElementById('kpis').innerHTML =
+    '<div class="kpi"><span>Activities in window</span><b>'+acts.length+'</b></div>' +
+    '<div class="kpi"><span>Months without activity</span><b>'+empty.length+'</b></div>' +
+    '<div class="kpi"><span>Leaving within 30 days</span><b>'+leaving.length+'</b></div>' +
+    '<div class="kpi"><span>Last activity</span><b>'+lastAgo()+'</b></div>';
+  document.getElementById('legend').innerHTML = Object.keys(color).map(function(t){ return '<span><span class="sw" style="background:'+color[t]+'"></span>'+esc(short(t))+'</span>'; }).join('');
+  document.getElementById('chart').innerHTML = months.map(function(m){
+    var segs = Object.keys(color).filter(function(t){ return per[m][t]; }).map(function(t){
+      return '<div class="seg" title="'+esc(t)+': '+per[m][t]+'" style="height:'+(per[m][t]/max*100)+'%;background:'+color[t]+'"></div>'; }).join('');
+    var total = 0; for (var k in per[m]) total += per[m][k];
+    return '<div class="col" title="'+m+': '+total+'">'+segs+(total?'<div class="lbl">'+total+'</div>':'')+'</div>'; }).join('');
+  document.getElementById('chart').setAttribute('aria-label', 'Activities per month: ' + months.map(function(m){ var s=0; for (var k in per[m]) s+=per[m][k]; return m+' '+s; }).join(', '));
+  document.getElementById('months').innerHTML = months.map(function(m){ return '<div class="'+(empty.indexOf(m)>=0?'empty':'')+'">'+fmtM(m)+'</div>'; }).join('');
+  var top = Math.max(1, types.length ? types[0][1] : 1, techs.length ? techs[0][1] : 1);
+  var row = function(withColor){ return function(r){ var c = withColor ? (color[r[0]] || color['Other'] || '#888') : (dark ? '#878787' : '#b3b3b3');
+    return '<tr><td>'+esc(withColor ? short(r[0]) : r[0])+'<div class="bar"><i style="width:'+(r[1]/top*100)+'%;background:'+c+'"></i></div></td><td>'+r[1]+'</td></tr>'; }; };
+  document.getElementById('bytype').innerHTML = types.map(row(true)).join('');
+  if (techs.length === 1 && techs[0][0] === 'Not set') { var tb = document.getElementById('bytech'); tb.parentElement.style.display = 'none'; }
+  else document.getElementById('bytech').innerHTML = techs.map(row(false)).join('');
+  var w = [];
+  if (empty.length) w.push('No activity in: ' + empty.map(fmtM).join(', '));
+  leaving.forEach(function(a){ w.push('Leaves the window soon: ' + esc(a.title) + ' (' + a.date.slice(0,10) + ')'); });
+  if (!w.length) w.push('Nothing to flag.');
+  document.getElementById('watch').innerHTML = w.map(function(x){ return '<li>'+x+'</li>'; }).join('');
+  function ask(text){ if (typeof sendPrompt === 'function') { sendPrompt(text); } else if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function(){ document.getElementById('note').textContent = 'Copied. Paste it in the chat.'; }); } else { document.getElementById('note').textContent = text; } }
+  var a = document.getElementById('actions');
+  [['Find what is missing ↗','Review my MVP activities and find what is missing'],['Harvest feedback from my mailbox ↗','Scan my mailbox for MVP contributions I did not log']].forEach(function(p){
+    var b=document.createElement('button'); b.textContent=p[0]; b.onclick=function(){ ask(p[1]); }; a.appendChild(b); });
+})();
+</script>

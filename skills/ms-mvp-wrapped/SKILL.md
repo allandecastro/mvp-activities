@@ -1,0 +1,141 @@
+---
+name: ms-mvp-wrapped
+description: >
+  This skill should be used when the user wants a "Wrapped" style recap of their MVP year to post on
+  LinkedIn: a carousel (PDF document post) built from the activities logged on the MVP portal.
+  Triggers: "make my MVP Wrapped", "LinkedIn carousel of my MVP year", "year in review carousel".
+metadata:
+  version: "0.10.0"
+---
+
+# MVP Wrapped carousel
+
+Paths below that start with `${CLAUDE_PLUGIN_ROOT}` point to this plugin's folder, two levels above this SKILL.md. Where the agent does not replace the variable (GitHub Copilot, for example), use that folder instead.
+
+Build a LinkedIn carousel (one PDF, slides of 1080 x 1350 px, the 4:5 portrait format) that sums up
+the user's MVP year in the style of a "Wrapped" recap: one big number or fact per slide.
+
+Every number on a slide comes from the portal or from the user. Never estimate, round up or invent a
+figure, an audience size or a view count.
+
+## 1. Settle the scope (one question round)
+
+Ask, in one round:
+
+- **Period**: calendar year (default: the current year, 1 Jan to 31 Dec) or the MVP award cycle
+  (renewals run from March to March). The cover says "My MVP year" only for an award cycle, and
+  "My year in the community" for a calendar year.
+- **Language** of the slides: `en` or `fr`.
+- **MVP brand kit folder**: the "MVP Program Brand Kit" the user downloaded from the MVP program.
+  The plugin does not ship it: the logo guide is confidential and the logo is licensed to each MVP.
+  Without it, the carousel is built with the same colors and no logo.
+- **Cover**: the profile photo (the one on their public MVP profile, saved as a file, or any photo
+  they give) and their country (ISO code: FR, PT, BR, IN...) for the small flag next to their name.
+  Every country flag is bundled (flag-icons, MIT); `--flag FILE` overrides it.
+- **Optional**: a LinkedIn handle, two or three highlights to feature, and
+  figures they know for sure (for example "110 speakers at the conference I co-organize").
+
+## 2. Get the activities
+
+Call `mvp_list_activities` with `from` and `to` set to the period and `limit` 1000. Save the JSON it
+returns to `activities.json` in the working directory. If nothing is logged in the period, say so and
+offer `ms-mvp-review-activities` to find what is missing before building a recap.
+
+Before building, point out anything that would make the recap wrong, and offer to fix it on the portal
+first (with `ms-mvp-log-activity`, update section); build anyway if the user prefers:
+
+- talks without the event in the title (the talks slide reads the event from a "(EVENT 2026)"
+  suffix; until fixed, pass the events in `extra.json`);
+- placeholders such as "[X]" in a description;
+- entries the MVP program created (`editable=false`) for an event the user also logged: the script
+  counts them once, say so;
+- activities that are not what their type says (a booth or hub logged as a talk): ask whether they
+  count as talks.
+
+Pass the user's time zone with `--tz` (for example `Europe/Paris`) when the list holds raw portal
+dates, so a 27 May talk does not land on 26 May.
+
+## 3. Write the extras file (only what the user gave)
+
+`extra.json`, every key optional:
+
+```json
+{
+  "highlights": ["Talk or project title", "..."],
+  "stats": [{"value": "110", "label": "speakers at PPFS 2026, which I co-organize"}],
+  "events": ["PPCC", "EPPC", "PPFS"],
+  "thanks": "One line of thanks in the user's words",
+  "next": "Closing line, e.g. See you in 2027"
+}
+```
+
+Without `highlights`, the script uses activities flagged High Impact (up to three) or skips the slide.
+
+`stats` gives one "In numbers" slide of up to six cards. To give a set of figures its own slide, use
+`stat_slides`, one slide per group, in order:
+
+```json
+"stat_slides": [
+  {"label": "PPFS 2026, which I co-organize", "bg": "b13",
+   "hero": [{"value": "110", "label": "speakers"}, {"value": "75", "label": "sessions"}]},
+  {"label": "Community", "hero": {"value": "12K", "label": "readers"},
+   "stats": [{"value": "40", "label": "posts"}],
+   "bars": {"caption": "Posts per month", "values": [3, 8, 4, 10, 13, 24, 18, 12, 20, 14, 11, 3]}}
+]
+```
+
+`hero` is one big figure (or two side by side), `stats` up to three smaller cards below it, `bars` a
+small monthly chart that highlights the highest value, `bg` one of `bb`, `b13`, `db`. Every figure
+still comes from the user, never from an estimate. A group with two figures only reads better as
+two heroes than as two cards.
+
+## 4. Build
+
+```bash
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/ms-mvp-wrapped/scripts/build_carousel.py activities.json \
+  --from 2026-01-01 --to 2026-12-31 --name "First Last" --category "Business Applications" \
+  --handle "/in/handle" --extra extra.json --brand-kit "/path/to/MVP Program Brand Kit" --lang en \
+  --photo photo.jpg --country FR \
+  -o mvp-wrapped-2026.pdf --png slides
+```
+
+It prints a JSON summary (slides kept, paths). Slides without data are left out: no talks, no talks
+slide. The "This year, I was" slide names the main kind of contribution (The Speaker, The Builder, The
+Writer, The Product Shaper, The Connector) and adds a second one when it weighs too ("The Speaker &
+Builder"), with the real counts. Set `"archetype_title"` in `extra.json` to choose the title, or
+`"archetype": false` to drop the slide. Product feedback appears as a count only, with a line saying the details stay under NDA: never
+add titles, product names or anything from private descriptions to any slide.
+
+If it exits with code 3 (no Chrome, Edge or Chromium where the script runs), send the HTML file it
+wrote and tell the user to open it in Chrome or Edge, then Print, Save as PDF, margins None, with
+background graphics on.
+
+## Design and logo rules
+
+The slides follow the MVP brand: the MVP blues (Blue 13, Blue, Dark Blue, Blue Black), Off White and
+Warm White for light slides, orange only as an accent, thin line art, rounded cards, and Selawik
+(Microsoft's open Segoe-compatible font, bundled under the SIL Open Font License).
+
+The MVP logo guide allows the logo in the MVP's own tech-related social posts, with these
+conditions, which the script applies and which must not be undone:
+
+- the logo PNG is used exactly as provided (no recolor, crop of the mark, effect or animation), on
+  a background of the exact color it was made for (Blue 13 on the cover, Blue Black at the end);
+- it sits on the first and last slides only, apart from numbers and other graphics, with its clear
+  space, and never below 60 px high;
+- the MVP's name is always more prominent than the logo;
+- the last slide carries the trademark line "Microsoft is a registered trademark of Microsoft
+  Corporation in the United States and/or other countries.";
+- no Microsoft corporate logo, and nothing that suggests Microsoft made or endorses the post.
+- the flag stays next to the name, away from the logo: the guide forbids adapting the logo to
+  suggest a national affiliation.
+
+## 5. Check, then deliver
+
+Look at every PNG before sending (Read the images): text cut off, a label that wraps badly, a slide
+that says little. Fix by trimming titles in `extra.json` or dropping a weak highlight, then rebuild.
+
+Send the PDF (and the PNGs if the user wants images). Then draft the post that goes with it: three to
+five short lines in the user's voice, no hashtag wall (two or three at most), and run it through
+`ms-mvp-check-writing` before showing it. Do not post anything: the user uploads the PDF to LinkedIn
+as a document post.

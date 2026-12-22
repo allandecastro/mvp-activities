@@ -1,0 +1,222 @@
+# mvp-activities
+
+**Keep your Microsoft MVP portal activities complete and accurate, from your AI agent.**
+
+Log a contribution from a link, review your last 12 months, find the product feedback you never
+logged, export everything, and build a "Wrapped" recap of your year. Every entry is shown to you
+before it is sent.
+
+![Version](https://img.shields.io/badge/version-0.10.0-0078D4?style=flat-square)
+![License](https://img.shields.io/badge/license-MIT-2EA043?style=flat-square)
+![Claude](https://img.shields.io/badge/Claude-Code%20%7C%20desktop%20%7C%20Cowork-D97757?style=flat-square)
+![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-CLI%20%7C%20VS%20Code-000000?style=flat-square)
+![Unofficial](https://img.shields.io/badge/community-not%20affiliated%20with%20Microsoft-lightgrey?style=flat-square)
+
+> [!WARNING]
+> **Community project, not affiliated with Microsoft.** It is not made, endorsed or supported by
+> Microsoft or by the Microsoft MVP program. It uses the internal API of the mvp.microsoft.com
+> site, which is undocumented and can change or stop working at any time.
+> Please read the [disclaimer](#disclaimer) before you use it.
+
+## Contents
+
+- [What it does](#what-it-does)
+- [How it works](#how-it-works)
+- [Install](#install)
+- [First run](#first-run)
+- [Things to ask](#things-to-ask)
+- [Safeguards](#safeguards)
+- [Reference](#reference)
+- [Privacy](#privacy)
+- [Troubleshooting](#troubleshooting)
+- [Disclaimer](#disclaimer)
+- [License](#license)
+
+## What it does
+
+| Skill | What it does |
+|---|---|
+| **ms-mvp-connect** | Connects to the portal: a browser window opens, you sign in yourself, and the session is then renewed silently |
+| **ms-mvp-log-activity** | Turns a link (post, session, repo, Learn article, feedback thread) into a complete portal entry, checks for duplicates, shows it, and sends it only after your OK |
+| **ms-mvp-review-activities** | Reviews your activities over the rolling 12 months: what is missing, wrong dates or types, duplicates, dead links. Also works on a future MVP's contribution list |
+| **ms-mvp-harvest-feedback** | Finds the product feedback you gave Microsoft by email (NDA threads, PGIs, feedback sessions) that you never logged, grouped by topic and compared with the portal |
+| **ms-mvp-find-urls** | Finds the best public link for an activity and confirms its exact title and date |
+| **ms-mvp-check-writing** | Reviews a description, nomination text or abstract for wording that reads as generated or claims nothing supports |
+| **ms-mvp-update-profile** | Reviews your MVP profile (headline, biography, links) against what you do now |
+| **ms-mvp-wrapped** | Builds a "Wrapped" LinkedIn carousel (PDF) of your year from the activities you logged |
+| **ms-mvp-snapshot-metrics** | Records GitHub traffic, package downloads and view counts over time, so you have real numbers when logging |
+| **ms-mvp-dashboard** | Shows your activities by month, type and technology, with empty months and what leaves the window soon |
+| **ms-mvp-export-activities** | Exports your activities to CSV, JSON or Markdown |
+
+The skills also work without the portal connection: they then give you every field ready to paste
+into the portal form.
+
+## How it works
+
+```mermaid
+flowchart LR
+    you([You]) --> agent[AI agent<br/>Claude or GitHub Copilot]
+    agent --> skills[Skills<br/>log, review, harvest, wrapped]
+    skills --> server[mvp-portal<br/>local MCP server]
+    server -- "your session token" --> api[(MVP portal API)]
+    browser[Browser window<br/>you sign in] -. "token saved on your computer" .-> server
+```
+
+- The **skills** tell the agent how to do each job well: which fields the portal expects, how to
+  write a title, when to ask you.
+- The **mvp-portal server** runs on your computer (Node.js, no dependencies). It is the only part
+  that talks to the portal, and it refuses to send anything you have not approved.
+- **Your sign-in** happens in a browser window that you control. The agent never sees your password.
+
+## Install
+
+### Claude Code
+
+```
+/plugin marketplace add allandecastro/mvp-activities
+/plugin install mvp-activities@mvp-activities
+```
+
+### Claude desktop and Cowork
+
+Zip the content of the repository (the files, not the enclosing folder), name the archive
+`mvp-activities.plugin`, and open it in the app:
+
+```
+git clone https://github.com/allandecastro/mvp-activities && cd mvp-activities
+zip -r ../mvp-activities.plugin . -x ".git/*"
+```
+
+### GitHub Copilot CLI
+
+```
+copilot plugin marketplace add allandecastro/mvp-activities
+copilot plugin install mvp-activities@mvp-activities
+```
+
+### VS Code (Copilot agent mode)
+
+Add this repository from **Customize** in the Chat view (Agent Plugins).
+
+> [!NOTE]
+> The repository carries one manifest per family of tools: `.claude-plugin/` for Claude, and
+> `plugin.json` with `mcp.json` at the root ([Agent Plugins 1.0](https://agent-plugins.org/)) for
+> GitHub Copilot. The skills and the server are the same.
+
+### Requirements
+
+- Node.js 18 or later.
+- Microsoft Edge, Google Chrome, Chromium or Brave, for the sign-in window.
+- Python 3 for the Wrapped carousel, the widgets and the metrics snapshot.
+
+## First run
+
+Ask your agent: **"Set up the MVP plugin"** (or call the `mvp_login` tool).
+
+1. A browser window opens on mvp.microsoft.com, with its own profile, separate from your usual
+   browser.
+2. Sign in with the account of your MVP profile and accept "Stay signed in".
+3. When your activities page has loaded, the window closes. You are connected.
+
+When the session expires, the server renews it silently. If Microsoft asks you to sign in again,
+run the setup again. To disconnect, delete the `~/.mvp-activities` folder.
+
+<details>
+<summary>Manual fallback, if the browser sign-in cannot work on your machine</summary>
+
+Open https://mvp.microsoft.com, go to Activities, open the developer tools (F12), Network, select a
+request to `mavenapi-prod.microsoft.com`, copy the `Authorization` value after `Bearer `, save it
+alone in `~/.mvp-activities/token`, and put `{ "email": "you@example.com" }` in
+`~/.mvp-activities/config.json`.
+
+</details>
+
+## Things to ask
+
+- "Log this on the MVP portal: https://..."
+- "Review my MVP activities for the last 12 months"
+- "Which product feedback did I give Microsoft that I never logged?" (needs a mail connector)
+- "Find the URL of my session at ..."
+- "Update the title of my last talk to include the event"
+- "Make my MVP Wrapped for 2026"
+- "Export my MVP activities to CSV"
+
+## Safeguards
+
+- **Nothing is sent without your approval.** Every entry is shown first; a dry run returns the
+  exact payload.
+- **Duplicate check.** The server compares each new entry with your existing ones and refuses one
+  that looks the same, unless you confirm it is a different contribution.
+- **NDA guard.** The skills pass the confidential terms of each entry to the server, which refuses to
+  send if one of them appears in the title, the description or the URL.
+- **No deletion.** The plugin cannot delete activities.
+- **No invented numbers.** Views, attendees and dates come from you or a source, never from a guess.
+
+## Reference
+
+### Tools of the mvp-portal server
+
+| Tool | What it does |
+|---|---|
+| `mvp_status` | Connection state, token expiry and your profile (never shows the token) |
+| `mvp_login` | Opens the sign-in window and captures the session in the background |
+| `mvp_configure` | Saves the profile email if it could not be read automatically |
+| `mvp_list_activities` | Lists your activities, with filters; `raw=true` returns full portal objects |
+| `mvp_get_profile` | Reads your MVP profile record (read only: changes go through the Edit Profile page) |
+| `mvp_get_activity` | Reads one activity (undocumented endpoint, may fail) |
+| `mvp_create_activity` | Creates an activity, with dry run, duplicate check and NDA guard |
+| `mvp_update_activity` | Updates an activity, with the same safeguards |
+| `mvp_mark_high_impact` | Flags an activity as High Impact after your approval |
+| `mvp_export_activities` | Writes your activities to a CSV, JSON or Markdown file on your computer |
+
+Optional environment variables: `MVP_API_EMAIL`, `MVP_API_TOKEN_FILE`, `MVP_BROWSER_PATH`,
+`MVP_CONFIG_DIR`.
+
+### Widgets
+
+`widgets/` holds three self-contained HTML templates (dashboard, activity preview, list of
+candidates) that the skills fill with data and show inline when the app supports it:
+
+```
+python3 widgets/render.py widgets/dashboard.html data.json            # inline fragment
+python3 widgets/render.py widgets/dashboard.html data.json --page -o dashboard.html
+```
+
+## Privacy
+
+- Everything runs on your computer. The server talks only to the MVP portal; there is no telemetry
+  and no other service.
+- The session token is stored in `~/.mvp-activities/` (readable only by you) and never goes through
+  the chat.
+- Activity titles, descriptions and URLs can be public on your MVP profile. Keep NDA details in the
+  private description.
+
+## Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| "Not signed in" after signing in | Quit the app completely (Claude, VS Code or Copilot CLI) and reopen it, so the server reloads |
+| No window appears | Quit any browser left open on the plugin's profile and run the setup again, or set `MVP_BROWSER_PATH` |
+| "url is required" | The portal needs a URL for every activity, product feedback included: use the closest public page |
+| An entry looks wrong on the portal | Ask the agent to update it; the plugin reads the full record first and changes only the fields you name |
+
+## Disclaimer
+
+- **Not affiliated with Microsoft.** This is an independent community project. Microsoft, MVP and
+  Most Valuable Professional are trademarks of Microsoft Corporation. Nothing here suggests that
+  Microsoft made, reviewed or endorses it.
+- **Unofficial, undocumented API.** Microsoft retired the public MVP API in 2022. This plugin uses the
+  internal API of the mvp.microsoft.com site, which can change or break without notice. Check that
+  using it fits the MVP program's terms for you.
+- **You are responsible for what you log.** The safeguards above are safety nets, not guarantees.
+  Review every entry, keep NDA details out of public fields, and check the portal after sending.
+- **AI-drafted text.** Titles, descriptions and recap slides are drafted by an AI agent. Read them
+  before you approve or publish them.
+- **No MVP logo.** The MVP logo and brand kit are licensed to each MVP and are not included. The
+  Wrapped skill uses your own copy and follows the logo guide.
+- **As is.** Provided under the MIT license, without warranty of any kind. The author is not liable
+  for any loss of data, wrong entries or consequences for your MVP status.
+
+## License
+
+[MIT](LICENSE) © 2026 Allan De Castro

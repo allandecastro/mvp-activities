@@ -1,0 +1,17 @@
+{
+  "name": "mvp-activities",
+  "owner": {
+    "name": "Allan De Castro"
+  },
+  "metadata": {
+    "description": "Community plugin for Microsoft MVPs: log, review and export MVP portal activities. Not affiliated with Microsoft."
+  },
+  "plugins": [
+    {
+      "name": "mvp-activities",
+      "source": "./",
+      "description": "Set up, log, review, harvest and export Microsoft MVP portal activities: sign in through your own browser, create entries from a link after your approval with duplicate checks, find unlogged contributions in your mailbox, keep metrics, check writing.",
+      "version": "0.10.0"
+    }
+  ]
+}

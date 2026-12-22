@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "mvp-portal": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/servers/mvp-portal-server.mjs"
+      ],
+      "env": {
+        "MVP_API_EMAIL": "${MVP_API_EMAIL}",
+        "MVP_API_TOKEN_FILE": "${MVP_API_TOKEN_FILE}",
+        "MVP_BROWSER_PATH": "${MVP_BROWSER_PATH}",
+        "MVP_CONFIG_DIR": "${MVP_CONFIG_DIR}"
+      }
+    }
+  }
+}
