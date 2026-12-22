@@ -403,6 +403,7 @@ body{font-family:Selawik,"Segoe UI",sans-serif;color:#fff}
 .top,.bottom{position:absolute;left:96px;right:96px;display:flex;justify-content:space-between;align-items:center;font-size:24px;z-index:2;opacity:.8}
 .top{top:64px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;font-size:20px;right:300px}
 .bottom{bottom:60px;justify-content:flex-end}
+.bottom.split{justify-content:flex-end;gap:44px}.repo{font-size:17px;opacity:.75;letter-spacing:.01em}
 .pg{display:inline-flex;align-items:center;gap:16px;font-size:22px}
 .cover .bottom{bottom:30px}
 .body{position:relative;z-index:2}
@@ -453,7 +454,7 @@ body{font-family:Selawik,"Segoe UI",sans-serif;color:#fff}
 """
 
 
-def render(S, a, fonts):
+def render(S, a, fonts, credit=True):
     pages = []
     for i, (bg, dk, body) in enumerate(S):
         last = i == len(S) - 1
@@ -462,9 +463,13 @@ def render(S, a, fonts):
         line = C['b7'] if dark and bg != 'b' else (C['lb'] if bg == 'b' else C['b5'])
         right = '' if last else ARROW
         top = 'MVP · Wrapped' if i == 0 or last else '%s · MVP Wrapped' % a.name
+        # small project link at the bottom of the inner slides (the cover keeps the logo alone, the
+        # last slide has its own "Get yours at" line)
+        foot = '<span class="repo">%s</span>' % e(REPO) if credit and kind == '' else ''
         pages.append('<section class="slide bg-%s %s">%s<div class="top"><span>%s</span></div>'
-                     '<div class="body">%s</div><div class="bottom"><span class="pg">%d / %d %s</span></div></section>' % (
-                         bg, kind, deco(dk, line) if dk != 'none' else '', e(top), body, i + 1, len(S), right))
+                     '<div class="body">%s</div><div class="bottom%s">%s<span class="pg">%d / %d %s</span></div></section>' % (
+                         bg, kind, deco(dk, line) if dk != 'none' else '', e(top), body, ' split' if foot else '', foot,
+                         i + 1, len(S), right))
     css = CSS % dict(C, **fonts)
     return '<!doctype html><html lang="%s"><head><meta charset="utf-8"><title>MVP Wrapped</title><style>%s</style></head><body>%s</body></html>' % (
         a.lang, css, ''.join(pages))
@@ -578,7 +583,7 @@ def main():
     S = slides_for(acts, a, extra, logos)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     html_path = os.path.splitext(a.out)[0] + '.html'
-    open(html_path, 'w', encoding='utf-8').write(render(S, a, fonts))
+    open(html_path, 'w', encoding='utf-8').write(render(S, a, fonts, credit=extra.get('credit') is not False))
     summary = {'activities': len(acts), 'slides': len(S), 'logo': bool(logos), 'html': html_path}
     if a.brand_kit and not logos:
         summary['warning'] = 'No logo PNG found in the brand kit (expected Digital/Logo/PNG */*_logo_full_color_on_blue_13.png).'

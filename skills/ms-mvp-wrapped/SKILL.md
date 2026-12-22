@@ -85,8 +85,10 @@ Without `highlights`, the script uses activities flagged High Impact (up to thre
 ]
 ```
 
-The last slide carries a small "Get yours at github.com/allandecastro/mvp-activities" line; set
-`"credit": false` to remove it.
+The carousel credits the project: the repository address in small type at the bottom of each inner
+slide, and a "Get yours at github.com/allandecastro/mvp-activities" line on the last slide. It is on
+by default. Tell the user it is there when you deliver the PDF, and set `"credit": false` in
+`extra.json` if they want it removed.
 
 `hero` is one big figure (or two side by side), `stats` up to three smaller cards below it, `bars` a
 small monthly chart that highlights the highest value, `bg` one of `bb`, `b13`, `db`. Every figure

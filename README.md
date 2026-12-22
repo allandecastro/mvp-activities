@@ -70,6 +70,11 @@ into the portal form.
 A recap carousel built by **ms-mvp-wrapped** from the activities logged on the portal, here without
 the MVP logo (each MVP adds their own copy from the brand kit). Every figure comes from the portal.
 
+Each carousel carries a small credit: the repository address at the bottom of the inner slides and
+a "Get yours at github.com/allandecastro/mvp-activities" line on the last one. To remove it, ask
+your agent for a Wrapped without the credit, or put `"credit": false` in the `extra.json` file the
+skill uses.
+
 <p align="center">
   <img src="docs/wrapped-example/01-cover.png" width="30%" alt="Cover">
   <img src="docs/wrapped-example/02-contributions.png" width="30%" alt="Contributions">
