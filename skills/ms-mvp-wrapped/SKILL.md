@@ -86,8 +86,8 @@ Without `highlights`, the script uses activities flagged High Impact (up to thre
 ```
 
 The carousel credits the project with a small "Get yours at github.com/allandecastro/mvp-activities"
-line at the bottom of every slide except the cover (kept for the MVP logo alone). It is on by
-default. Tell the user it is there when you deliver the PDF, and set `"credit": false` in
+line on every slide (under the name on the cover, away from the logo; at the bottom of the
+others). It is on by default. Tell the user it is there when you deliver the PDF, and set `"credit": false` in
 `extra.json` if they want it removed.
 
 `hero` is one big figure (or two side by side), `stats` up to three smaller cards below it, `bars` a
