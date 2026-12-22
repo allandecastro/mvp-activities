@@ -23,7 +23,7 @@
 
 <p align="center">
   <a href="#what-it-does">Features</a> &bull;
-  <a href="#example-mvp-wrapped">Example</a> &bull;
+  <a href="#mvp-wrapped">MVP Wrapped</a> &bull;
   <a href="#install">Install</a> &bull;
   <a href="#first-run">First run</a> &bull;
   <a href="#safeguards">Safeguards</a> &bull;
@@ -65,20 +65,11 @@ into the portal form.
 
 ---
 
-## Example: MVP Wrapped
+## MVP Wrapped
 
-A recap carousel built by **ms-mvp-wrapped** from the activities logged on the portal, here without
-the MVP logo (each MVP adds their own copy from the brand kit). Every figure comes from the portal.
-
-**The MVP logo is not included.** It is licensed to each MVP. To have it on your Wrapped, use your
-own copy of the *MVP Program Brand Kit* that the MVP program provides, and give the agent the path of
-its folder when it asks. It stays on your computer: the plugin downloads nothing, and the kit must
-never be added to this repository. Without it, the carousel uses the same colors, with no logo.
-
-Each carousel carries a small credit, "Get yours at github.com/allandecastro/mvp-activities", at the
-bottom of every slide. To remove it, ask
-your agent for a Wrapped without the credit, or put `"credit": false` in the `extra.json` file the
-skill uses.
+**ms-mvp-wrapped** turns the activities you logged on the portal into a "Wrapped" recap of your year:
+a LinkedIn carousel (one PDF, 1080 x 1350 px slides) with one figure or fact per slide. Every figure
+comes from the portal or from you: the skill never estimates a number.
 
 <p align="center">
   <img src="docs/wrapped-example/01-cover.png" width="30%" alt="Cover">
@@ -90,7 +81,60 @@ skill uses.
   <img src="docs/wrapped-example/06-open-source.png" width="30%" alt="Open source projects">
   <img src="docs/wrapped-example/09-profile.png" width="30%" alt="This year, I was">
 </p>
-<p align="center"><sub>Allan De Castro's 2026, 6 of 11 slides. <a href="docs/wrapped-example/mvp-wrapped-2026-example.pdf">See the full carousel (PDF)</a></sub></p>
+<p align="center"><sub>Allan De Castro's 2026, 6 of 11 slides, without the MVP logo. <a href="docs/wrapped-example/mvp-wrapped-2026-example.pdf">See the full carousel (PDF)</a></sub></p>
+
+### Make yours
+
+Ask your agent: *"Make my MVP Wrapped for 2026"*. It asks, in one round:
+
+| Question | Default |
+|---|---|
+| Period: calendar year, or your MVP award cycle (March to March) | Current calendar year |
+| Language of the slides | English (`en`), French (`fr`) also available |
+| Your profile photo and your country, for the cover and its flag | No photo, no flag |
+| The folder of your *MVP Program Brand Kit*, for the logo | No logo |
+| Optional: highlights to feature, and figures you know for sure | Taken from your activities |
+
+Before building, the agent points out what would make the recap wrong (a talk without its event in
+the title, a placeholder left in a description, an event logged both by you and by the MVP program) and offers to
+fix it on the portal first. It then checks every slide and drafts the LinkedIn post that goes with
+the carousel. It never posts anything: you upload the PDF to LinkedIn as a document post.
+
+### What is on the slides
+
+Cover, total and monthly average, the year week by week, talks and the events you spoke at, content,
+open source projects, product feedback (a count only: the details stay under NDA), community roles,
+busiest month, "This year, I was" (your main kind of contribution, with the real counts), highlights,
+and a thank-you slide. A slide without data is left out.
+
+### Customize
+
+Ask the agent in your own words, or edit the `extra.json` file it writes. Every key is optional:
+
+| Key | What it does |
+|---|---|
+| `highlights` | Up to three titles for the Highlights slide (default: activities flagged High Impact) |
+| `events` | The events shown on the talks slide, when titles do not carry them |
+| `stats` | Figures you know for sure, on one "In numbers" slide |
+| `stat_slides` | Extra slides of your own figures, one per group (a big number, cards, bars) |
+| `archetype_title` | Your own title for "This year, I was", or `"archetype": false` to drop the slide |
+| `thanks`, `next` | The thank-you line and the closing line |
+| `credit` | `false` removes the "Get yours at" line |
+
+### Logo and brand kit
+
+**The MVP logo is not included.** It is licensed to each MVP. To have it on your Wrapped, use your
+own copy of the *MVP Program Brand Kit* that the MVP program provides, and give the agent the path of
+its folder when it asks. It stays on your computer: the plugin downloads nothing, and the kit must
+never be added to this repository. Without it, the carousel uses the same colors, with no logo. With
+it, the skill follows the logo guide: the logo only on the first and last slides, with its clear
+space, and the trademark line on the last slide.
+
+### Credit
+
+Each carousel carries a small credit, "Get yours at github.com/allandecastro/mvp-activities", at the
+bottom of every slide. To remove it, ask your agent for a Wrapped without the credit, or put
+`"credit": false` in `extra.json`.
 
 ---
 
