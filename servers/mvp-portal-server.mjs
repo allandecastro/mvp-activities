@@ -8,7 +8,7 @@ import { readFileSync, existsSync, writeFileSync, mkdirSync, chmodSync } from 'n
 import { homedir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { captureToken, findBrowser } from './browser-login.mjs'
+import { captureToken, checkRemoteBrowser, findBrowser, remoteBrowserUrl } from './browser-login.mjs'
 
 const API_HOST = (process.env.MVP_API_HOST && !process.env.MVP_API_HOST.startsWith('${'))
   ? process.env.MVP_API_HOST
@@ -107,13 +107,19 @@ function saveToken(token) {
 
 const login = { state: 'idle', startedAt: null, finishedAt: null, error: null, email: null }
 
+// Page where the user sees the remote browser (for example http://localhost:6080), for the messages.
+function viewUrl() {
+  const v = process.env.MVP_BROWSER_VIEW_URL
+  return v && !v.startsWith('${') ? v : null
+}
+
 function startVisibleLogin() {
   if (login.state === 'waiting') return
   Object.assign(login, { state: 'waiting', startedAt: new Date().toISOString(), finishedAt: null, error: null })
   captureToken({ profileDir: profileDir(), startUrl: LOGIN_URL, apiHost: API_HOST, headless: false, timeoutMs: 10 * 60 * 1000 })
     .then(({ token, email, profileDir: used }) => {
       saveToken(token)
-      if (used && used !== profileDir()) writeConfig({ profileDir: used })
+      if (!remoteBrowserUrl() && used && used !== profileDir()) writeConfig({ profileDir: used })
       if (email && !envValue('MVP_API_EMAIL')) writeConfig({ email })
       profileCache = null
       Object.assign(login, { state: 'signed_in', finishedAt: new Date().toISOString(), email: email || null })
@@ -123,7 +129,8 @@ function startVisibleLogin() {
 
 let silentRefreshRunning = null
 async function silentRefresh() {
-  if (!existsSync(profileDir()) || login.state === 'waiting') return false
+  if (login.state === 'waiting') return false
+  if (!remoteBrowserUrl() && !existsSync(profileDir())) return false
   if (!silentRefreshRunning) {
     silentRefreshRunning = captureToken({
       profileDir: profileDir(),
@@ -449,11 +456,15 @@ const TOOLS = [
     run: async () => {
       const out = {
         signIn: { ...login },
-        browser: findBrowser() ? 'found' : 'not found (set MVP_BROWSER_PATH)',
+        browser: remoteBrowserUrl()
+          ? await checkRemoteBrowser()
+          : findBrowser() ? 'found' : 'not found (set MVP_BROWSER_PATH)',
         configDir: CONFIG_DIR,
       }
       if (login.state === 'waiting') {
-        out.next = 'The browser window is open: the user must finish signing in to the MVP portal, then call mvp_status again.'
+        out.next = remoteBrowserUrl()
+          ? `The sign-in page is open in the remote browser${viewUrl() ? ` (${viewUrl()})` : ''}: the user must finish signing in there, then call mvp_status again.`
+          : 'The browser window is open: the user must finish signing in to the MVP portal, then call mvp_status again.'
         return out
       }
       let hasToken = true
@@ -479,6 +490,16 @@ const TOOLS = [
       'Open a browser window (dedicated profile on this computer) on the MVP portal so the user can sign in themselves. Returns immediately; the token and the profile email are captured from the portal once the user is signed in and saved locally. Then call mvp_status to confirm. Later expirations are refreshed silently with the same profile when possible. Never ask the user for a password or token in the chat.',
     inputSchema: { type: 'object', properties: {} },
     run: async () => {
+      if (remoteBrowserUrl()) {
+        const check = await checkRemoteBrowser()
+        if (!check.reachable) throw new UserError(check.error)
+        startVisibleLogin()
+        return {
+          started: true,
+          remoteBrowser: check.url,
+          next: `The MVP portal opened in the remote browser. Ask the user to open ${viewUrl() || 'the page that shows that browser'}, sign in there with their MVP account (and accept "Stay signed in" so later refreshes are silent), wait until their activities page loads, then call mvp_status.`,
+        }
+      }
       if (!findBrowser()) {
         throw new UserError('No Edge, Chrome, Chromium or Brave browser found on this computer. Install one or set MVP_BROWSER_PATH.')
       }

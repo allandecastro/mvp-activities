@@ -6,6 +6,8 @@
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readlinkSync, rmSync } from 'node:fs'
 import http from 'node:http'
+import { lookup } from 'node:dns/promises'
+import { isIP } from 'node:net'
 import { randomBytes } from 'node:crypto'
 import { join, delimiter } from 'node:path'
 
@@ -44,7 +46,7 @@ export function findBrowser() {
 
 // ---------- minimal WebSocket client (used when the runtime has no global WebSocket) ----------
 
-function miniWebSocket(url) {
+function miniWebSocket(url, hostHeader) {
   const u = new URL(url)
   const listeners = { message: [], close: [] }
   let socket
@@ -54,6 +56,7 @@ function miniWebSocket(url) {
       port: u.port,
       path: u.pathname + u.search,
       headers: {
+        ...(hostHeader ? { Host: hostHeader } : {}),
         Connection: 'Upgrade',
         Upgrade: 'websocket',
         'Sec-WebSocket-Version': '13',
@@ -137,8 +140,9 @@ function miniWebSocket(url) {
   }
 }
 
-function openWebSocket(url) {
-  if (typeof globalThis.WebSocket === 'function' && !process.env.MVP_FORCE_MINI_WS) {
+function openWebSocket(url, hostHeader) {
+  // The built-in WebSocket cannot set the Host header, which a browser in another container needs.
+  if (!hostHeader && typeof globalThis.WebSocket === 'function' && !process.env.MVP_FORCE_MINI_WS) {
     const ws = new globalThis.WebSocket(url)
     const ready = new Promise((resolve, reject) => {
       ws.addEventListener('open', () => resolve())
@@ -152,7 +156,7 @@ function openWebSocket(url) {
       close: () => ws.close(),
     }
   }
-  return miniWebSocket(url)
+  return miniWebSocket(url, hostHeader)
 }
 
 // ---------- CDP session ----------
@@ -190,6 +194,74 @@ function cdp(ws) {
   }
 }
 
+// ---------- remote browser (sidecar) ----------
+
+/**
+ * MVP_BROWSER_CDP_URL points to a Chromium that already runs elsewhere, for example a sidecar
+ * container (http://chromium:9222). The sign-in and the silent refresh then happen in a tab of
+ * that browser instead of a browser launched here. Returns the URL, or null when not set.
+ */
+export function remoteBrowserUrl() {
+  const v = process.env.MVP_BROWSER_CDP_URL
+  if (!v || v.startsWith('${')) return null
+  let u
+  try {
+    u = new URL(v)
+  } catch {
+    throw new Error(`MVP_BROWSER_CDP_URL is not a valid URL: ${v}`)
+  }
+  if (!['http:', 'ws:'].includes(u.protocol)) throw new Error('MVP_BROWSER_CDP_URL must start with http:// (for example http://chromium:9222).')
+  return `http://${u.host}`
+}
+
+// Chromium answers DevTools requests only when the Host header is an IP address or localhost,
+// so the name of the container is resolved here and requests carry "Host: localhost".
+async function resolveRemote(baseUrl) {
+  const u = new URL(baseUrl)
+  const name = u.hostname.replace(/^\[|\]$/g, '')
+  let ip = name
+  if (!isIP(name)) {
+    try {
+      ip = (await lookup(name, { family: 4 })).address
+    } catch {
+      ip = (await lookup(name)).address
+    }
+  }
+  const port = u.port || '80'
+  const host = isIP(ip) === 6 ? `[${ip}]` : ip
+  const version = await new Promise((resolve, reject) => {
+    const req = http.get({ host: ip, port, path: '/json/version', headers: { Host: 'localhost' }, timeout: 4000 }, (res) => {
+      let body = ''
+      res.on('data', (d) => (body += d))
+      res.on('end', () => {
+        if (res.statusCode !== 200) return reject(new Error(`HTTP ${res.statusCode}: ${body.slice(0, 120)}`))
+        try {
+          resolve(JSON.parse(body))
+        } catch {
+          reject(new Error('the answer is not DevTools JSON'))
+        }
+      })
+    })
+    req.on('timeout', () => req.destroy(new Error('no answer within 4 s')))
+    req.on('error', reject)
+  }).catch((e) => {
+    throw new Error(`The remote browser at ${baseUrl} (MVP_BROWSER_CDP_URL) did not answer: ${e.message}. Check that the browser container is running and reachable.`)
+  })
+  const wsPath = new URL(version.webSocketDebuggerUrl).pathname
+  return { host, port, wsPath, hostHeader: 'localhost', remote: true, browser: version.Browser }
+}
+
+export async function checkRemoteBrowser() {
+  const url = remoteBrowserUrl()
+  if (!url) return null
+  try {
+    const r = await resolveRemote(url)
+    return { url, reachable: true, browser: r.browser }
+  } catch (e) {
+    return { url, reachable: false, error: e.message }
+  }
+}
+
 // ---------- capture ----------
 
 /**
@@ -201,6 +273,11 @@ function cdp(ws) {
 const KNOWN_API_HOSTS = ['mavenapi-prod.microsoft.com', 'mavenapi-prod.azurewebsites.net']
 
 export async function captureToken({ profileDir, startUrl, apiHost, headless, timeoutMs }) {
+  const remote = remoteBrowserUrl()
+  if (remote) {
+    const reuse = await resolveRemote(remote)
+    return runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, reuse })
+  }
   const browser = findBrowser()
   if (!browser) {
     throw new Error(
@@ -261,7 +338,7 @@ function clearStaleLock(profileDir) {
 }
 
 async function runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, reuse }) {
-  const browser = findBrowser()
+  const browser = reuse && reuse.remote ? null : findBrowser()
   const portFile = join(profileDir, 'DevToolsActivePort')
   if (!reuse) rmSync(portFile, { force: true })
 
@@ -286,6 +363,8 @@ async function runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, 
 
   const deadline = Date.now() + timeoutMs
   let ws
+  let c = null
+  let ownTab = null
   try {
     // Wait for the DevTools endpoint.
     let port = reuse && reuse.port
@@ -308,11 +387,11 @@ async function runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, 
     }
     if (!port) throw new Error('The browser did not start its DevTools endpoint in time.')
 
-    ws = openWebSocket(`ws://127.0.0.1:${port}${path}`)
+    ws = openWebSocket(`ws://${(reuse && reuse.host) || '127.0.0.1'}:${port}${path}`, reuse && reuse.hostHeader)
     let wsClosed = false
     ws.onClose(() => { wsClosed = true })
     await ws.ready
-    const c = cdp(ws)
+    c = cdp(ws)
 
     let token = null
     let email = null
@@ -362,8 +441,10 @@ async function runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, 
 
     // Find the initial blank page, turn capture on there, then open the portal in it.
     if (reuse) {
-      const { targetId } = await c.send('Target.createTarget', { url: 'about:blank', newWindow: !headless })
+      // A browser that runs elsewhere stays open: the silent refresh uses a background tab there.
+      const { targetId } = await c.send('Target.createTarget', { url: 'about:blank', newWindow: !headless, background: !!headless })
       firstPage = { targetId }
+      ownTab = targetId
     }
     while (!firstPage && Date.now() < deadline) {
       const { targetInfos } = await c.send('Target.getTargets')
@@ -386,10 +467,11 @@ async function runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, 
     const emailDeadline = Date.now() + 5000
     while (!email && Date.now() < emailDeadline) await sleep(200)
 
-    if (reuse) await c.send('Target.closeTarget', { targetId: firstPage.targetId }).catch(() => {})
-    else await c.send('Browser.close').catch(() => {})
+    if (!reuse) await c.send('Browser.close').catch(() => {})
     return { token, email, profileDir }
   } finally {
+    // Close the tab this sign-in opened, whatever happened, so none is left in a shared browser.
+    if (c && ownTab) await c.send('Target.closeTarget', { targetId: ownTab }).catch(() => {})
     try {
       ws && ws.close()
     } catch {}
