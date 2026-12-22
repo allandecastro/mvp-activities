@@ -125,10 +125,10 @@ When the app can show inline widgets (HTML rendered in the chat) or HTML pages, 
 
 1. Write the data as JSON (shape below) to a temporary file.
 2. Run `python3 ${CLAUDE_PLUGIN_ROOT}/widgets/render.py ${CLAUDE_PLUGIN_ROOT}/widgets/candidates.html data.json`
-   for an inline fragment, or add `--page -o ~/.mvp-activities/pages/<name>.html` for a standalone
-   page to open or share. Write pages there or in the user's working folder, not in `/tmp`: some apps
-   (the GitHub Copilot app among them) cannot open a file from `/tmp` in their preview. Check that the
-   file exists, then open it or give the user its full path.
+   for an inline fragment, or add `--page` for a standalone page to open or share. With `--page` the
+   script writes the page to `~/.mvp-activities/pages/` (or to `-o <file>.html` when that is not a
+   temporary folder) and prints its absolute path: open or give exactly that path, never a `/tmp`
+   path, which some apps (the GitHub Copilot app among them) cannot preview.
 3. Pass the fragment as is to the inline widget tool, or give the page as a file or HTML page.
    The widget needs no server. Its buttons send the next instruction to the chat when the host
    supports it, and otherwise copy it so the user can paste it.

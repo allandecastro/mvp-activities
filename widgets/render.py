@@ -4,13 +4,33 @@
 Usage: render.py TEMPLATE DATA.json [--page] [-o OUT]
 
 Without --page the output is an HTML fragment (no <html>/<body>), ready for an inline widget tool.
-With --page it is a complete standalone page, for a file or an HTML artifact.
+With --page it is a complete standalone page, written to a file, and the script prints the file's
+absolute path. Without -o, or with -o in a temporary folder (/tmp, /private/tmp, /var/folders),
+the page goes to ~/.mvp-activities/pages/: some apps (the GitHub Copilot app among them) cannot
+open a file from a temporary folder in their preview.
 The data is placed in <script type="application/json" id="mvp-data">; "</" is escaped so the
 data cannot close the script tag.
 """
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
+
+PAGES = Path.home() / ".mvp-activities" / "pages"
+TEMP_DIRS = {"/tmp", "/private/tmp", "/var/folders", "/private/var/folders",
+             os.path.realpath(tempfile.gettempdir())}
+
+
+def page_path(out, template):
+    """Where to write a standalone page: never in a temporary folder."""
+    name = Path(out).name if out else Path(template).stem + ".html"
+    if out:
+        real = os.path.realpath(os.path.abspath(os.path.expanduser(out)))
+        if not any(real == d or real.startswith(d.rstrip("/") + "/") for d in TEMP_DIRS):
+            return Path(real)
+    PAGES.mkdir(parents=True, exist_ok=True)
+    return PAGES / name
 
 PLACEHOLDER = "__MVP_DATA__"
 PAGE = """<!DOCTYPE html>
@@ -52,6 +72,11 @@ def main(argv):
     html = template.replace(PLACEHOLDER, payload)
     if page:
         html = PAGE.format(title=data.get("pageTitle", "MVP activities"), body=html)
+        target = page_path(out, args[0])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(html, encoding="utf-8")
+        print(str(target.resolve()))
+        return 0
     if out:
         Path(out).write_text(html, encoding="utf-8")
     else:
