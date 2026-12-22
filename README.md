@@ -27,6 +27,7 @@
 
 <p align="center">
   <a href="#what-it-does">Features</a> &bull;
+  <a href="#example-mvp-wrapped">Example</a> &bull;
   <a href="#install">Install</a> &bull;
   <a href="#first-run">First run</a> &bull;
   <a href="#safeguards">Safeguards</a> &bull;
@@ -65,6 +66,26 @@ before it is sent.
 
 The skills also work without the portal connection: they then give you every field ready to paste
 into the portal form.
+
+---
+
+## Example: MVP Wrapped
+
+A recap carousel built by **ms-mvp-wrapped** from the activities logged on the portal, here without
+the MVP logo (each MVP adds their own copy from the brand kit). The event and LinkedIn slides use
+figures the user gave; the plugin does not read LinkedIn.
+
+<p align="center">
+  <img src="docs/wrapped-example/01-cover.png" width="30%" alt="Cover">
+  <img src="docs/wrapped-example/02-contributions.png" width="30%" alt="Contributions">
+  <img src="docs/wrapped-example/03-weeks.png" width="30%" alt="The year, week by week">
+</p>
+<p align="center">
+  <img src="docs/wrapped-example/04-talks.png" width="30%" alt="Talks">
+  <img src="docs/wrapped-example/12-event-numbers.png" width="30%" alt="Event figures">
+  <img src="docs/wrapped-example/13-custom-numbers.png" width="30%" alt="Custom figures">
+</p>
+<p align="center"><sub>Allan De Castro's 2026, 6 of 14 slides</sub></p>
 
 ---
 
