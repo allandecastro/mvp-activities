@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="assets/logo.svg" width="120" height="120" alt="mvp-activities">
-</p>
-
 <h1 align="center">mvp-activities</h1>
 
 <p align="center">
