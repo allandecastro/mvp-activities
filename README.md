@@ -245,6 +245,19 @@ built-in one (keep the plugin's skills):
 
 On Windows, write the path with double backslashes (`C:\\Users\\you\\mvp-activities\\docker-compose.yml`).
 
+**Your own browser container.** If you already run a Chromium elsewhere (a sidecar in your own
+harness, a browser service), point the server at it instead of using ours:
+
+| `MVP_BROWSER_CDP_URL` | When |
+|---|---|
+| `http://chromium:9222` | Chromium's DevTools port, or a relay in front of it |
+| `http://browser:3000/?token=...` | A browser service: the path and the token are kept, and never shown in messages |
+| `ws://chromium:9222/devtools/browser/<id>` | The browser's WebSocket address, used as is |
+| `https://...` or `wss://...` | The same behind TLS (`NODE_EXTRA_CA_CERTS` for a private certificate) |
+
+The browser can be shared: the plugin opens its own tab for the sign-in and the refresh, closes it
+afterwards, and never reads, uses or closes the tabs that were already open.
+
 Exports land in `./exports` next to the compose file (`MVP_EXPORTS_DIR` to change it). The
 session lives in the `mvp-data` and `browser-profile` volumes: never copy them into an image you
 publish. The DevTools port gives full control of a browser signed in to your Microsoft account,

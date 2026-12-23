@@ -6,6 +6,7 @@
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readlinkSync, rmSync } from 'node:fs'
 import http from 'node:http'
+import https from 'node:https'
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import { randomBytes } from 'node:crypto'
@@ -46,13 +47,15 @@ export function findBrowser() {
 
 // ---------- minimal WebSocket client (used when the runtime has no global WebSocket) ----------
 
-function miniWebSocket(url, hostHeader) {
+function miniWebSocket(url, opts = {}) {
   const u = new URL(url)
+  const hostHeader = opts.hostHeader
   const listeners = { message: [], close: [] }
   let socket
   const ready = new Promise((resolve, reject) => {
-    const req = http.request({
-      host: u.hostname,
+    const req = (u.protocol === 'wss:' ? https : http).request({
+      host: opts.rawHost || u.hostname.replace(/^\[|\]$/g, ''),
+      servername: opts.servername,
       port: u.port,
       path: u.pathname + u.search,
       headers: {
@@ -140,9 +143,10 @@ function miniWebSocket(url, hostHeader) {
   }
 }
 
-function openWebSocket(url, hostHeader) {
-  // The built-in WebSocket cannot set the Host header, which a browser in another container needs.
-  if (!hostHeader && typeof globalThis.WebSocket === 'function' && !process.env.MVP_FORCE_MINI_WS) {
+function openWebSocket(url, opts = {}) {
+  // The built-in WebSocket cannot set the Host header, which a browser in another container needs:
+  // a browser reached through MVP_BROWSER_CDP_URL always uses the small client below.
+  if (!opts.remote && !opts.hostHeader && !opts.tls && typeof globalThis.WebSocket === 'function' && !process.env.MVP_FORCE_MINI_WS) {
     const ws = new globalThis.WebSocket(url)
     const ready = new Promise((resolve, reject) => {
       ws.addEventListener('open', () => resolve())
@@ -156,7 +160,7 @@ function openWebSocket(url, hostHeader) {
       close: () => ws.close(),
     }
   }
-  return miniWebSocket(url, hostHeader)
+  return miniWebSocket(url, opts)
 }
 
 // ---------- CDP session ----------
@@ -198,39 +202,73 @@ function cdp(ws) {
 
 /**
  * MVP_BROWSER_CDP_URL points to a Chromium that already runs elsewhere, for example a sidecar
- * container (http://chromium:9222). The sign-in and the silent refresh then happen in a tab of
- * that browser instead of a browser launched here. Returns the URL, or null when not set.
+ * container. The sign-in and the silent refresh then happen in a tab of that browser instead of
+ * a browser launched here. Accepted forms:
+ *   http://chromium:9222                       Chromium's own DevTools port (or a plain relay)
+ *   http://browserless:3000/?token=...          a browser service: path and query are kept
+ *   ws://chromium:9222/devtools/browser/<id>    the browser's WebSocket address, used as is
+ *   https://... or wss://...                    the same behind TLS
+ * Returns the configured value, or null when not set.
  */
 export function remoteBrowserUrl() {
   const v = process.env.MVP_BROWSER_CDP_URL
   if (!v || v.startsWith('${')) return null
-  let u
-  try {
-    u = new URL(v)
-  } catch {
-    throw new Error(`MVP_BROWSER_CDP_URL is not a valid URL: ${v}`)
-  }
-  if (!['http:', 'ws:'].includes(u.protocol)) throw new Error('MVP_BROWSER_CDP_URL must start with http:// (for example http://chromium:9222).')
-  return `http://${u.host}`
+  parseRemote(v)
+  return v
 }
 
-// Chromium answers DevTools requests only when the Host header is an IP address or localhost,
-// so the name of the container is resolved here and requests carry "Host: localhost".
-async function resolveRemote(baseUrl, waitMs = 0) {
-  const u = new URL(baseUrl)
-  const name = u.hostname.replace(/^\[|\]$/g, '')
-  let ip = name
-  if (!isIP(name)) {
+// The URL as shown in messages: a token in the query string is never echoed back.
+export function describeRemote(raw) {
+  try {
+    const u = new URL(raw)
+    return `${u.protocol}//${u.host}${u.pathname === '/' ? '' : u.pathname}${u.search ? '?…' : ''}`
+  } catch {
+    return 'MVP_BROWSER_CDP_URL'
+  }
+}
+
+function parseRemote(raw) {
+  let u
+  try {
+    u = new URL(raw)
+  } catch {
+    throw new Error('MVP_BROWSER_CDP_URL is not a valid URL (for example http://chromium:9222).')
+  }
+  if (!['http:', 'https:', 'ws:', 'wss:'].includes(u.protocol)) {
+    throw new Error('MVP_BROWSER_CDP_URL must start with http://, https://, ws:// or wss:// (for example http://chromium:9222).')
+  }
+  const tls = u.protocol === 'https:' || u.protocol === 'wss:'
+  return {
+    tls,
+    hostname: u.hostname.replace(/^\[|\]$/g, ''),
+    port: u.port || (tls ? '443' : '80'),
+    path: u.pathname,
+    search: u.search,
+    direct: u.protocol.startsWith('ws') && u.pathname.includes('/devtools/'),
+  }
+}
+
+// Plain DevTools ports (Chromium itself, or a relay in front of it) answer only when the Host
+// header is an IP address or localhost: the name is resolved here and requests carry
+// "Host: localhost". Behind TLS there is a real web server, which gets its own name instead.
+async function connectionFor(cfg) {
+  if (cfg.tls) return { host: cfg.hostname, port: cfg.port, tls: true, servername: cfg.hostname, hostHeader: null }
+  let ip = cfg.hostname
+  if (!isIP(ip)) {
     try {
-      ip = (await lookup(name, { family: 4 })).address
+      ip = (await lookup(ip, { family: 4 })).address
     } catch {
-      ip = (await lookup(name)).address
+      ip = (await lookup(ip)).address
     }
   }
-  const port = u.port || '80'
-  const host = isIP(ip) === 6 ? `[${ip}]` : ip
-  const getVersion = () => new Promise((resolve, reject) => {
-    const req = http.get({ host: ip, port, path: '/json/version', headers: { Host: 'localhost' }, timeout: 4000 }, (res) => {
+  return { host: isIP(ip) === 6 ? `[${ip}]` : ip, rawHost: ip, port: cfg.port, tls: false, hostHeader: 'localhost' }
+}
+
+function getJson(conn, path) {
+  const mod = conn.tls ? https : http
+  return new Promise((resolve, reject) => {
+    const headers = conn.hostHeader ? { Host: conn.hostHeader } : {}
+    const req = mod.get({ host: conn.rawHost || conn.host, port: conn.port, path, headers, servername: conn.servername, timeout: 4000 }, (res) => {
       let body = ''
       res.on('data', (d) => (body += d))
       res.on('end', () => {
@@ -245,30 +283,52 @@ async function resolveRemote(baseUrl, waitMs = 0) {
     req.on('timeout', () => req.destroy(new Error('no answer within 4 s')))
     req.on('error', reject)
   })
+}
+
+async function resolveRemote(raw, waitMs = 0) {
+  const cfg = parseRemote(raw)
+  const conn = await connectionFor(cfg)
+  const attempt = async () => {
+    if (cfg.direct) {
+      // A WebSocket address is used as given; ask the browser its version to check it answers.
+      const wsPath = cfg.path + cfg.search
+      const ws = openWebSocket(`${conn.tls ? 'wss' : 'ws'}://${conn.host}:${conn.port}${wsPath}`, conn)
+      try {
+        await Promise.race([ws.ready, sleep(4000).then(() => { throw new Error('no answer within 4 s') })])
+        const v = await Promise.race([cdp(ws).send('Browser.getVersion'), sleep(4000).then(() => { throw new Error('no answer within 4 s') })])
+        return { wsPath, browser: v.product }
+      } finally {
+        try { ws.close() } catch {}
+      }
+    }
+    const prefix = cfg.path.replace(/\/+$/, '')
+    const version = await getJson(conn, `${prefix}/json/version${cfg.search}`)
+    const wsUrl = new URL(version.webSocketDebuggerUrl)
+    // Browser services put their token in the query: keep it when the answer leaves it out.
+    return { wsPath: wsUrl.pathname + (wsUrl.search || cfg.search), browser: version.Browser }
+  }
   // A browser container that has just (re)started accepts connections before Chromium is up:
   // retry for a while before giving up.
-  let version
   const until = Date.now() + waitMs
   for (;;) {
     try {
-      version = await getVersion()
-      break
+      const { wsPath, browser } = await attempt()
+      return { ...conn, wsPath, remote: true, browser }
     } catch (e) {
       if (Date.now() >= until) {
-        throw new Error(`The remote browser at ${baseUrl} (MVP_BROWSER_CDP_URL) did not answer: ${e.message}. Check that the browser container is running and reachable.`)
+        throw new Error(`The remote browser at ${describeRemote(raw)} (MVP_BROWSER_CDP_URL) did not answer: ${e.message}. Check that the browser container is running and reachable.`)
       }
       await sleep(1000)
     }
   }
-  const wsPath = new URL(version.webSocketDebuggerUrl).pathname
-  return { host, port, wsPath, hostHeader: 'localhost', remote: true, browser: version.Browser }
 }
 
 export async function checkRemoteBrowser() {
-  const url = remoteBrowserUrl()
-  if (!url) return null
+  const raw = remoteBrowserUrl()
+  if (!raw) return null
+  const url = describeRemote(raw)
   try {
-    const r = await resolveRemote(url)
+    const r = await resolveRemote(raw)
     return { url, reachable: true, browser: r.browser }
   } catch (e) {
     return { url, reachable: false, error: e.message }
@@ -378,6 +438,14 @@ async function runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, 
   let ws
   let c = null
   let ownTab = null
+  // Pages that were open before this sign-in: in a shared browser they belong to someone else,
+  // so they are never watched, adopted or closed here.
+  let preexisting = new Set()
+  let swapPending = null
+  const replacementOf = async (goneId) => {
+    const { targetInfos } = await c.send('Target.getTargets').catch(() => ({ targetInfos: [] }))
+    return targetInfos.find((t) => t.type === 'page' && /^https?:/.test(t.url) && t.targetId !== goneId && !preexisting.has(t.targetId))
+  }
   try {
     // Wait for the DevTools endpoint.
     let port = reuse && reuse.port
@@ -400,7 +468,9 @@ async function runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, 
     }
     if (!port) throw new Error('The browser did not start its DevTools endpoint in time.')
 
-    ws = openWebSocket(`ws://${(reuse && reuse.host) || '127.0.0.1'}:${port}${path}`, reuse && reuse.hostHeader)
+    ws = reuse && reuse.remote
+      ? openWebSocket(`${reuse.tls ? 'wss' : 'ws'}://${reuse.host}:${reuse.port}${reuse.wsPath}`, { ...reuse, remote: true })
+      : openWebSocket(`ws://127.0.0.1:${port}${path}`)
     let wsClosed = false
     ws.onClose(() => { wsClosed = true })
     await ws.ready
@@ -442,9 +512,11 @@ async function runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, 
       if (msg.method === 'Target.targetDestroyed' && firstPage && p.targetId === firstPage.targetId) {
         // Sign-in pages can swap the tab for a new one (cross-origin isolation). Only a window the
         // user really closed leaves no web page behind: look again before calling it closed.
+        swapPending = p.targetId
         await sleep(3000)
-        const { targetInfos } = await c.send('Target.getTargets').catch(() => ({ targetInfos: [] }))
-        const next = targetInfos.find((t) => t.type === 'page' && /^https?:/.test(t.url) && t.targetId !== p.targetId)
+        if (swapPending !== p.targetId) return // the sign-in finished meanwhile: handled at the end
+        swapPending = null
+        const next = await replacementOf(p.targetId)
         if (next) {
           if (debug) debug(`page replaced: following ${next.targetId} ${next.url}`)
           firstPage = next
@@ -462,7 +534,7 @@ async function runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, 
         }
       } else if (msg.method === 'Target.targetCreated' || msg.method === 'Target.targetInfoChanged') {
         const t = p.targetInfo
-        if (t && ['page', 'iframe', 'service_worker', 'worker'].includes(t.type) && !attached.has(t.targetId)) {
+        if (t && ['page', 'iframe', 'service_worker', 'worker'].includes(t.type) && !attached.has(t.targetId) && !preexisting.has(t.targetId)) {
           attached.add(t.targetId)
           c.send('Target.attachToTarget', { targetId: t.targetId, flatten: true }).catch(() => {})
         }
@@ -493,6 +565,7 @@ async function runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, 
     attached.add(firstPage.targetId)
     const { sessionId } = await c.send('Target.attachToTarget', { targetId: firstPage.targetId, flatten: true })
     await c.send('Network.enable', {}, sessionId)
+    preexisting = new Set((await c.send('Target.getTargets')).targetInfos.map((t) => t.targetId).filter((id) => id !== firstPage.targetId))
     await c.send('Target.setDiscoverTargets', { discover: true })
     await c.send('Page.navigate', { url: startUrl }, sessionId)
 
@@ -509,6 +582,13 @@ async function runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, 
     return { token, email, profileDir }
   } finally {
     // Close the tab this sign-in opened, whatever happened, so none is left in a shared browser.
+    // If the tab was being swapped when the sign-in ended, close its replacement instead.
+    if (c && ownTab && swapPending) {
+      const gone = swapPending
+      swapPending = null
+      const next = await replacementOf(gone)
+      if (next) ownTab = next.targetId
+    }
     if (c && ownTab) await c.send('Target.closeTarget', { targetId: ownTab }).catch(() => {})
     try {
       ws && ws.close()
