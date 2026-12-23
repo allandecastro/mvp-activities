@@ -1,4 +1,4 @@
-# Runs the plugin's server without Node or Chrome on your computer. See "Run with Docker" in the README.
+# Runs the plugin's server without Node or Chrome on your computer. See "Docker (optional)" in the README.
 #   MVP_VNC_PASSWORD=... docker compose up -d browser     (once; stays up)
 #   then point your agent at: docker compose -f <this file> run --rm -T server
 name: mvp-activities

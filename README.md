@@ -353,7 +353,8 @@ python3 widgets/render.py widgets/dashboard.html data.json --page -o dashboard.h
 
 - Everything runs on your computer. The server talks only to the MVP portal; there is no telemetry
   and no other service.
-- The session token is stored in `~/.mvp-activities/` (readable only by you) and never goes through
+- The session token is stored in `~/.mvp-activities/` (readable only by you), or in the `mvp-data`
+  Docker volume when you use Docker, and never goes through
   the chat.
 - Activity titles, descriptions and URLs can be public on your MVP profile. Keep NDA details in the
   private description.

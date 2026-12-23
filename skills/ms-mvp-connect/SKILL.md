@@ -39,7 +39,7 @@ prompt, a password change).
    - wait until their MVP activities page has loaded; the window closes by itself.
    Then wait for the user to say they are done.
 
-   When `mvp_login` returns `remoteBrowser` (the browser runs in a container, see "Run with Docker"
+   When `mvp_login` returns `remoteBrowser` (the browser runs in a container, see "Docker (optional)"
    in the README), no window opens on the user's computer. Give them the page its `next` names
    (for example `http://localhost:6080/vnc.html`): they open it in their usual browser, or open
    `vnc://localhost:5900` in a desktop VNC client, enter the password they chose for the
