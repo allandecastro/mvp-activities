@@ -216,7 +216,7 @@ export function remoteBrowserUrl() {
 
 // Chromium answers DevTools requests only when the Host header is an IP address or localhost,
 // so the name of the container is resolved here and requests carry "Host: localhost".
-async function resolveRemote(baseUrl) {
+async function resolveRemote(baseUrl, waitMs = 0) {
   const u = new URL(baseUrl)
   const name = u.hostname.replace(/^\[|\]$/g, '')
   let ip = name
@@ -229,7 +229,7 @@ async function resolveRemote(baseUrl) {
   }
   const port = u.port || '80'
   const host = isIP(ip) === 6 ? `[${ip}]` : ip
-  const version = await new Promise((resolve, reject) => {
+  const getVersion = () => new Promise((resolve, reject) => {
     const req = http.get({ host: ip, port, path: '/json/version', headers: { Host: 'localhost' }, timeout: 4000 }, (res) => {
       let body = ''
       res.on('data', (d) => (body += d))
@@ -244,9 +244,22 @@ async function resolveRemote(baseUrl) {
     })
     req.on('timeout', () => req.destroy(new Error('no answer within 4 s')))
     req.on('error', reject)
-  }).catch((e) => {
-    throw new Error(`The remote browser at ${baseUrl} (MVP_BROWSER_CDP_URL) did not answer: ${e.message}. Check that the browser container is running and reachable.`)
   })
+  // A browser container that has just (re)started accepts connections before Chromium is up:
+  // retry for a while before giving up.
+  let version
+  const until = Date.now() + waitMs
+  for (;;) {
+    try {
+      version = await getVersion()
+      break
+    } catch (e) {
+      if (Date.now() >= until) {
+        throw new Error(`The remote browser at ${baseUrl} (MVP_BROWSER_CDP_URL) did not answer: ${e.message}. Check that the browser container is running and reachable.`)
+      }
+      await sleep(1000)
+    }
+  }
   const wsPath = new URL(version.webSocketDebuggerUrl).pathname
   return { host, port, wsPath, hostHeader: 'localhost', remote: true, browser: version.Browser }
 }
@@ -275,7 +288,7 @@ const KNOWN_API_HOSTS = ['mavenapi-prod.microsoft.com', 'mavenapi-prod.azurewebs
 export async function captureToken({ profileDir, startUrl, apiHost, headless, timeoutMs }) {
   const remote = remoteBrowserUrl()
   if (remote) {
-    const reuse = await resolveRemote(remote)
+    const reuse = await resolveRemote(remote, 30000)
     return runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, reuse })
   }
   const browser = findBrowser()
@@ -399,6 +412,7 @@ async function runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, 
     const attached = new Set()
     let firstPage = null
     let pageClosed = false
+    const debug = process.env.MVP_DEBUG_CDP ? (m) => process.stderr.write(`[cdp] ${m}\n`) : null
 
     const inspect = (url, headers) => {
       if (!url || !headers) return
@@ -420,8 +434,28 @@ async function runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, 
 
     c.on(async (msg) => {
       const p = msg.params || {}
+      if (debug) debug(`${msg.method} ${p.targetId || p.targetInfo?.targetId || ''} ${p.targetInfo?.type || ''} ${p.targetInfo?.url || ''}`)
       if (msg.method === 'Target.targetDestroyed' && firstPage && p.targetId === firstPage.targetId) {
-        pageClosed = true
+        // Sign-in pages can swap the tab for a new one (cross-origin isolation). Only a window the
+        // user really closed leaves no web page behind: look again before calling it closed.
+        await sleep(3000)
+        const { targetInfos } = await c.send('Target.getTargets').catch(() => ({ targetInfos: [] }))
+        const next = targetInfos.find((t) => t.type === 'page' && /^https?:/.test(t.url) && t.targetId !== p.targetId)
+        if (next) {
+          if (debug) debug(`page replaced: following ${next.targetId} ${next.url}`)
+          firstPage = next
+          if (ownTab) ownTab = next.targetId
+          // Already back on the portal: reload it once so its API call is seen with capture on.
+          if (new URL(next.url).host === new URL(startUrl).host) {
+            const { sessionId: sid } = await c.send('Target.attachToTarget', { targetId: next.targetId, flatten: true }).catch(() => ({}))
+            if (sid) {
+              await c.send('Network.enable', {}, sid).catch(() => {})
+              await c.send('Page.reload', {}, sid).catch(() => {})
+            }
+          }
+        } else {
+          pageClosed = true
+        }
       } else if (msg.method === 'Target.targetCreated' || msg.method === 'Target.targetInfoChanged') {
         const t = p.targetInfo
         if (t && ['page', 'iframe', 'service_worker', 'worker'].includes(t.type) && !attached.has(t.targetId)) {
