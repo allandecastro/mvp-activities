@@ -44,7 +44,8 @@ prompt, a password change).
    (for example `http://localhost:6080/vnc.html`): they open it in their usual browser, or open
    `vnc://localhost:5900` in a desktop VNC client, enter the password they chose for the
    container, and sign in in the browser shown there. Never ask for
-   that page password either.
+   that page password either. That browser cannot use passkeys, Windows Hello or security keys:
+   tell them to pick "Other ways to sign in" and use the Authenticator app or a code.
 
 4. **Confirm.** Call `mvp_status` again.
    - `signIn.state` "waiting": the sign-in is not finished; ask the user to complete it in the window.

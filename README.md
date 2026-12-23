@@ -203,7 +203,9 @@ Sharing).
 
 The browser image is about 1.5 GB (Chromium and its libraries), built on your computer the first
 time. The first sign-in from the container is a new device for Microsoft, so expect a multi-factor
-prompt. Pick a password of up to 8 characters for that page (VNC limit), then start the browser
+prompt. The container's browser cannot use passkeys, Windows Hello or security keys: when Microsoft
+offers one, choose "Other ways to sign in" and use your password with the Authenticator app or a
+code, otherwise the sign-in ends on error AADSTS9002313. Pick a password of up to 8 characters for that page (VNC limit), then start the browser
 once:
 
 ```
@@ -353,6 +355,7 @@ python3 widgets/render.py widgets/dashboard.html data.json --page -o dashboard.h
 
 | Symptom | What to do |
 |---|---|
+| AADSTS9002313 "Invalid request" in the Docker browser | It tried a passkey or security key, which it cannot use: start again and pick "Other ways to sign in", then Authenticator or a code |
 | "The remote browser ... did not answer" | Start the browser container (`docker compose up -d browser`) and check `MVP_BROWSER_CDP_URL` |
 | "Not signed in" after signing in | Quit the app completely (Claude, VS Code or Copilot CLI) and reopen it, so the server reloads |
 | No window appears | Quit any browser left open on the plugin's profile and run the setup again, or set `MVP_BROWSER_PATH` |

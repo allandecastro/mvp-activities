@@ -412,7 +412,11 @@ async function runCapture({ profileDir, startUrl, apiHost, headless, timeoutMs, 
     const attached = new Set()
     let firstPage = null
     let pageClosed = false
-    const debug = process.env.MVP_DEBUG_CDP ? (m) => process.stderr.write(`[cdp] ${m}\n`) : null
+    // Diagnostic log on stderr. URLs are cut to origin and path: sign-in redirects carry codes
+    // and tokens in their query and fragment, which must never reach a log.
+    const debug = process.env.MVP_DEBUG_CDP
+      ? (m) => process.stderr.write(`[cdp] ${String(m).replace(/(https?:\/\/[^\s?#]+)[?#]\S*/g, '$1')}\n`)
+      : null
 
     const inspect = (url, headers) => {
       if (!url || !headers) return
