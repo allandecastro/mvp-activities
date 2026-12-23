@@ -75,7 +75,7 @@ prompt, a password change).
 - Do not type into the browser window: the user signs in themselves.
 - Everything lives in `~/.mvp-activities` on the user's computer (email, token, browser profile).
   To disconnect, the user deletes that folder. With Docker, it lives in the `mvp-data` and
-  `browser-profile` volumes instead; `docker compose down -v` removes them.
+  `browser-profile` volumes instead; `docker compose --profile server down -v` removes them.
 
 ## Optional: MVP logo for the Wrapped
 

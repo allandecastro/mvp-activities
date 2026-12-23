@@ -238,7 +238,7 @@ Exports land in `./exports` next to the compose file (`MVP_EXPORTS_DIR` to chang
 session lives in the `mvp-data` and `browser-profile` volumes: never copy them into an image you
 publish. The DevTools port gives full control of a browser signed in to your Microsoft account,
 which is why it stays on the Docker network, or on `127.0.0.1` with the override file.
-`docker compose down -v` removes everything, sign-in included.
+`docker compose --profile server down -v` removes everything, sign-in included.
 
 ### Requirements
 
