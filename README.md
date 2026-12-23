@@ -201,7 +201,10 @@ only and both behind the same password: a web page, `http://localhost:6080/vnc.h
 VNC client on `localhost:5900` (on a Mac, Finder, Cmd+K, `vnc://localhost:5900` opens Screen
 Sharing).
 
-Pick a password of up to 8 characters for that page (VNC limit), then start the browser once:
+The browser image is about 1.5 GB (Chromium and its libraries), built on your computer the first
+time. The first sign-in from the container is a new device for Microsoft, so expect a multi-factor
+prompt. Pick a password of up to 8 characters for that page (VNC limit), then start the browser
+once:
 
 ```
 MVP_VNC_PASSWORD=... docker compose up -d browser

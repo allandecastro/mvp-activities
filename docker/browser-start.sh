@@ -8,6 +8,11 @@ if [ -z "${VNC_PASSWORD:-}" ]; then
   exit 1
 fi
 
+if [ ! -w "$HOME/profile" ]; then
+  echo "The browser profile volume is not writable by this user ($(id -u)): check its owner." >&2
+  exit 1
+fi
+
 mkdir -p "$HOME/.vnc"
 x11vnc -storepasswd "$VNC_PASSWORD" "$HOME/.vnc/passwd" >/dev/null
 
@@ -23,6 +28,9 @@ socat TCP-LISTEN:9222,fork,reuseaddr TCP:127.0.0.1:9223 &
 # --no-sandbox: the Chromium sandbox needs user namespaces that Docker's default profile blocks.
 # The container itself is the isolation boundary here.
 while true; do
+  # A lock left by the previous run of this container (restart, reboot) would stop Chromium.
+  # Only this container uses the profile, and Chromium is not running at this point.
+  rm -f "$HOME/profile/SingletonLock" "$HOME/profile/SingletonSocket" "$HOME/profile/SingletonCookie"
   chromium --user-data-dir="$HOME/profile" --remote-debugging-port=9223 \
     --no-first-run --no-default-browser-check --password-store=basic \
     --no-sandbox --disable-dev-shm-usage --start-maximized about:blank >/dev/null 2>&1 || true

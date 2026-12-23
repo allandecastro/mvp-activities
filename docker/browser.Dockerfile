@@ -5,7 +5,8 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends chromium xvfb x11vnc novnc websockify socat tini \
     ca-certificates fonts-liberation fonts-noto-color-emoji \
  && rm -rf /var/lib/apt/lists/* \
- && useradd -m -u 1000 browser
+ && useradd -m -u 1000 browser \
+ && mkdir -p /home/browser/profile && chown browser:browser /home/browser/profile
 COPY docker/browser-start.sh /usr/local/bin/browser-start.sh
 RUN chmod 755 /usr/local/bin/browser-start.sh
 USER browser
