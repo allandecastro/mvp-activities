@@ -16,8 +16,12 @@ fi
 mkdir -p "$HOME/.vnc"
 x11vnc -storepasswd "$VNC_PASSWORD" "$HOME/.vnc/passwd" >/dev/null
 
+# A restarted container keeps its /tmp: remove the screen lock of the previous run, or Xvfb
+# refuses to start and nothing else can.
+rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
 Xvfb :1 -screen 0 1280x900x24 -nolisten tcp &
-sleep 1
+i=0
+while [ ! -e /tmp/.X11-unix/X1 ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
 # Both ways in ask for the password: noVNC (a web page) on 6080, and VNC on 5900 for a desktop
 # client. docker-compose.yml publishes them on 127.0.0.1 only.
 x11vnc -display :1 -rfbauth "$HOME/.vnc/passwd" -rfbport 5900 -forever -shared -quiet &
