@@ -5,7 +5,7 @@ description: >
   outside the portal. Triggers: "export my MVP activities", "back up my MVP contributions", "my MVP
   activities as Excel or CSV".
 metadata:
-  version: "0.11.0"
+  version: "0.12.0"
 ---
 
 # Export MVP activities

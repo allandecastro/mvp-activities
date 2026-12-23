@@ -6,7 +6,7 @@ description: >
   reads as generated or claims that nothing supports. Triggers: "review my nomination text", "check
   this MVP description", "does this read as AI-written".
 metadata:
-  version: "0.11.0"
+  version: "0.12.0"
 ---
 
 # Review writing before it is published

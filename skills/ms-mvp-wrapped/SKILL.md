@@ -5,7 +5,7 @@ description: >
   LinkedIn: a carousel (PDF document post) built from the activities logged on the MVP portal.
   Triggers: "make my MVP Wrapped", "LinkedIn carousel of my MVP year", "year in review carousel".
 metadata:
-  version: "0.11.0"
+  version: "0.12.0"
 ---
 
 # MVP Wrapped carousel

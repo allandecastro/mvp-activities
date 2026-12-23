@@ -5,7 +5,7 @@ description: >
   the Microsoft MVP portal, usually from a link. Triggers: "log this on the MVP portal", "add this
   talk to my MVP activities", "update my MVP activity", "mark it High Impact".
 metadata:
-  version: "0.11.0"
+  version: "0.12.0"
 ---
 
 # Log an MVP activity

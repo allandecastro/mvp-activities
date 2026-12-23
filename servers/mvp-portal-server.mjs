@@ -17,7 +17,7 @@ const API = `${API_HOST.startsWith('127.0.0.1') || API_HOST.startsWith('localhos
 const LOGIN_URL = (process.env.MVP_LOGIN_URL && !process.env.MVP_LOGIN_URL.startsWith('${'))
   ? process.env.MVP_LOGIN_URL
   : 'https://mvp.microsoft.com/en-US/account/'
-const SERVER_INFO = { name: 'mvp-portal', version: '0.11.0' }
+const SERVER_INFO = { name: 'mvp-portal', version: '0.12.0' }
 const CONFIG_DIR = (process.env.MVP_CONFIG_DIR && !process.env.MVP_CONFIG_DIR.startsWith('${'))
   ? process.env.MVP_CONFIG_DIR
   : join(homedir(), '.mvp-activities')

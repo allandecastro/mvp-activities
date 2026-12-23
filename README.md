@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.11.0-0078D4?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/version-0.12.0-0078D4?style=for-the-badge" alt="Version">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2EA043?style=for-the-badge" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/community-not%20affiliated%20with%20Microsoft-6E7781?style=for-the-badge" alt="Community project">
 </p>
@@ -141,12 +141,24 @@ bottom of every slide. To remove it, ask your agent for a Wrapped without the cr
 ## How it works
 
 ```mermaid
-flowchart LR
-    you([You]) --> agent[AI agent<br/>Claude or GitHub Copilot]
-    agent --> skills[Skills<br/>log, review, harvest, wrapped]
-    skills --> server[mvp-portal<br/>local MCP server]
-    server -- "your session token" --> api[(MVP portal API)]
-    browser[Browser window<br/>you sign in] -. "token saved on your computer" .-> server
+flowchart TB
+  you([You])
+  agent([Your agent])
+  subgraph docker [Docker on this computer]
+    server["mvp-portal server<br/>token in mvp-data"]
+    subgraph browser [Browser container]
+      screen["Screen<br/>Xvfb + VNC"] --- chromium["Chromium<br/>session in browser-profile"]
+      relay["Relay :9222"] --> chromium
+    end
+    server -- "DevTools<br/>browser:9222" --> relay
+  end
+  you -- "web page :6080<br/>or VNC :5900" --> screen
+  agent -- "MCP, stdio" --> server
+  agent -. "MCP, stdio" .-> hostserver["mvp-portal server<br/>on your computer"]
+  hostserver -. "127.0.0.1:9222<br/>docker-compose.host.yml" .-> relay
+  chromium -- "Microsoft sign-in" --> portal[(MVP portal)]
+  server -- "portal API, token" --> portal
+  hostserver -. "portal API, token" .-> portal
 ```
 
 - The **skills** tell the agent how to do each job well: which fields the portal expects, how to
@@ -200,6 +212,36 @@ own agent harness). The browser container then shows its screen two ways, both o
 only and both behind the same password: a web page, `http://localhost:6080/vnc.html`, or a desktop
 VNC client on `localhost:5900` (on a Mac, Finder, Cmd+K, `vnc://localhost:5900` opens Screen
 Sharing).
+
+How the pieces connect:
+
+```mermaid
+flowchart LR
+  you([You]) -- "web page :6080<br/>or VNC :5900" --> screen
+  agent([Your agent]) -- "MCP, stdio" --> server
+  agent -. "MCP, stdio" .-> hostserver
+  subgraph docker [Docker on this computer]
+    server["mvp-portal server<br/>token in mvp-data"] -- "DevTools<br/>browser:9222" --> relay
+    subgraph browser [Browser container]
+      screen["Screen<br/>Xvfb + VNC"] --- chromium
+      relay["Relay :9222"] --> chromium["Chromium<br/>session in browser-profile"]
+    end
+  end
+  hostserver["mvp-portal server<br/>on your computer"] -. "127.0.0.1:9222<br/>docker-compose.host.yml" .-> relay
+  chromium -- "Microsoft sign-in" --> portal[(MVP portal)]
+  server -- "portal API, token" --> portal
+  hostserver -. "portal API, token" .-> portal
+```
+
+- **The goal**: the browser that holds your Microsoft session runs in a container, so the plugin
+  works where no browser window can open, and the session survives restarts in its own volume.
+- **The DevTools link** (the relay on port 9222): Chromium only accepts DevTools connections from
+  inside its own container, so a relay forwards port 9222 to it. The server uses this link to open
+  the sign-in page and read the token once you are signed in, then calls the portal API itself.
+  The port stays on Docker's private network, unless `docker-compose.host.yml` publishes it on
+  `127.0.0.1` for a server that runs on your computer (dotted lines).
+- **The screen** (ports 6080 and 5900): the only place you type anything. Your password and codes go
+  to Microsoft in that browser, never through the agent.
 
 The browser image is about 1.5 GB (Chromium and its libraries), built on your computer the first
 time. The first sign-in from the container is a new device for Microsoft, so expect a multi-factor
@@ -379,6 +421,7 @@ python3 widgets/render.py widgets/dashboard.html data.json --page -o dashboard.h
 | Symptom | What to do |
 |---|---|
 | AADSTS9002313 "Invalid request" in the Docker browser | It tried a passkey or security key, which it cannot use: start again and pick "Other ways to sign in", then Authenticator or a code |
+| Error after "Not now" on Microsoft's screen to add security, in the Docker browser | The sign-in is already done: type `https://mvp.microsoft.com/en-us/account` in that browser's address bar |
 | "The remote browser ... did not answer" | Start the browser container (`docker compose up -d browser`) and check `MVP_BROWSER_CDP_URL` |
 | "Not signed in" after signing in | Quit the app completely (Claude, VS Code or Copilot CLI) and reopen it, so the server reloads |
 | No window appears | Quit any browser left open on the plugin's profile and run the setup again, or set `MVP_BROWSER_PATH` |

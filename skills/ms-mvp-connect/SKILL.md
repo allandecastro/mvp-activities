@@ -5,7 +5,7 @@ description: >
   reconnect when an mvp-portal tool reports that the sign-in is missing or expired.
   Triggers: "set up the MVP plugin", "connect to the MVP portal", "sign in again", "my MVP session expired".
 metadata:
-  version: "0.11.0"
+  version: "0.12.0"
 ---
 
 # Connect to the MVP portal
@@ -45,7 +45,9 @@ prompt, a password change).
    `vnc://localhost:5900` in a desktop VNC client, enter the password they chose for the
    container, and sign in in the browser shown there. Never ask for
    that page password either. That browser cannot use passkeys, Windows Hello or security keys:
-   tell them to pick "Other ways to sign in" and use the Authenticator app or a code.
+   tell them to pick "Other ways to sign in" and use the Authenticator app or a code. If Microsoft
+   then asks to add security (a passkey) and "Not now" ends on an error, the sign-in is already
+   done: tell them to type `https://mvp.microsoft.com/en-us/account` in that browser's address bar.
 
 4. **Confirm.** Call `mvp_status` again.
    - `signIn.state` "waiting": the sign-in is not finished; ask the user to complete it in the window.
