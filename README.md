@@ -212,6 +212,10 @@ once:
 MVP_VNC_PASSWORD=... docker compose up -d browser
 ```
 
+On Windows (PowerShell), set the variable first: `$env:MVP_VNC_PASSWORD = "..."`, then run
+`docker compose up -d browser`. Windows has no built-in VNC client: use the web page, or install
+one.
+
 **Browser in Docker, server as usual.** Publish the browser's DevTools port on this computer only,
 and tell the plugin's server where it is (in the environment your agent starts from):
 
@@ -220,6 +224,9 @@ MVP_VNC_PASSWORD=... docker compose -f docker-compose.yml -f docker-compose.host
 export MVP_BROWSER_CDP_URL=http://127.0.0.1:9222
 export MVP_BROWSER_VIEW_URL=http://localhost:6080/vnc.html
 ```
+
+On Windows, `setx MVP_BROWSER_CDP_URL http://127.0.0.1:9222` (and the same for
+`MVP_BROWSER_VIEW_URL`), then restart the app your agent runs in.
 
 **Server in Docker too.** Add the server to your agent's MCP configuration instead of the plugin's
 built-in one (keep the plugin's skills):
@@ -235,6 +242,8 @@ built-in one (keep the plugin's skills):
   }
 }
 ```
+
+On Windows, write the path with double backslashes (`C:\\Users\\you\\mvp-activities\\docker-compose.yml`).
 
 Exports land in `./exports` next to the compose file (`MVP_EXPORTS_DIR` to change it). The
 session lives in the `mvp-data` and `browser-profile` volumes: never copy them into an image you

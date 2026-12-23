@@ -8,7 +8,7 @@ RUN apt-get update \
  && useradd -m -u 1000 browser \
  && mkdir -p /home/browser/profile && chown browser:browser /home/browser/profile
 COPY docker/browser-start.sh /usr/local/bin/browser-start.sh
-RUN chmod 755 /usr/local/bin/browser-start.sh
+RUN sed -i 's/\r$//' /usr/local/bin/browser-start.sh && chmod 755 /usr/local/bin/browser-start.sh
 USER browser
 ENV DISPLAY=:1
 EXPOSE 5900 6080 9222
