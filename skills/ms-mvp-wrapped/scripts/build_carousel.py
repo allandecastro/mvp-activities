@@ -117,14 +117,19 @@ def local_day(v, tz):
     if d.tzinfo is None:
         return s[:10]
     if tz:
-        from zoneinfo import ZoneInfo
-        return d.astimezone(ZoneInfo(tz)).date().isoformat()
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+        try:
+            return d.astimezone(ZoneInfo(tz)).date().isoformat()
+        except ZoneInfoNotFoundError:  # Python on Windows has no time zone list: use this machine's zone
+            pass
     return d.astimezone().date().isoformat()
 
 
-def load(path, frm, to, tz=None):
+def load(path, frm, to, tz=None, today=None):
     data = json.load(open(path, encoding='utf-8'))
     acts = data.get('activities', data) if isinstance(data, dict) else data
+    if today:  # before the duplicates are dropped: a later entry must not hide one that counts
+        acts = [a for a in acts if local_day(a.get('date'), tz) <= today]
     out = []
     for a in acts:
         if a.get('editable') is False and extra_skip(a, acts):
@@ -587,17 +592,22 @@ def main():
     p.add_argument('--flag', help='Flag image file, for a country without a built-in flag')
     p.add_argument('--lang', default='en', choices=sorted(L))
     p.add_argument('--tz', help='Time zone of the user (e.g. Europe/Paris) to read portal dates as local days; default: this machine')
-    p.add_argument('--today', default=datetime.date.today().isoformat(), help="Replace today's date (YYYY-MM-DD)")
+    p.add_argument('--today', help="Replace today's date (YYYY-MM-DD)")
     p.add_argument('-o', '--out', required=True)
     p.add_argument('--png', help='Also write one PNG per slide into this folder (needs pdftoppm)')
     p.add_argument('--html-only', action='store_true')
     a = p.parse_args()
+    if a.today is None:
+        a.today = local_day(datetime.datetime.now(datetime.timezone.utc).isoformat(), a.tz)
     for d in (a.frm, a.to, a.today):
         if not re.match(r'^\d{4}-\d{2}-\d{2}$', d):
             sys.exit('Dates must be YYYY-MM-DD.')
-    acts = load(a.activities, a.frm, a.to, a.tz)
+    acts = load(a.activities, a.frm, a.to, a.tz, a.today)
+    planned = [{'date': x['date'], 'title': x['title']} for x in load(a.activities, a.frm, a.to, a.tz) if x['date'] > a.today]
     if not acts:
-        print('No activity between %s and %s.' % (a.frm, a.to), file=sys.stderr)
+        if planned:
+            print(json.dumps({'activities': 0, 'after_today': planned}, indent=2))
+        print('No activity between %s and %s, up to today (%s).' % (a.frm, a.to, a.today), file=sys.stderr)
         sys.exit(2)
     extra = json.load(open(a.extra, encoding='utf-8')) if a.extra else {}
     logos = {}
@@ -616,6 +626,8 @@ def main():
     html_path = os.path.splitext(a.out)[0] + '.html'
     open(html_path, 'w', encoding='utf-8').write(render(S, a, fonts, credit=extra.get('credit') is not False))
     summary = {'activities': len(acts), 'slides': len(S), 'logo': bool(logos), 'html': html_path}
+    if planned:
+        summary['after_today'] = planned
     if a.brand_kit and not logos:
         summary['warning'] = 'No logo PNG found in the brand kit (expected Digital/Logo/PNG */*_logo_full_color_on_blue_13.png).'
     if a.html_only:

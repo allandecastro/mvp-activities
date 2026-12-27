@@ -31,8 +31,9 @@ Ask, in one round, only what the user has not already said:
     (or `current`, or `2025-2026`): use its `from` and `to`.
 
   Do not offer the rolling 12 months: they touch 13 calendar months, so the week by week slide is
-  left out. For a year still in progress, say that the recap is partial: the monthly average and the
-  number of weeks stop at today.
+  left out. For a year still in progress, say that the recap is partial: every slide stops at
+  today. Entries dated later are left out and listed under `after_today` in the script's summary: show
+  them to the user, since each one is either planned or logged with a wrong date.
 - **Name and category** for the cover: suggest the name from `mvp_status` and their award category.
 - **Language** of the slides: `en` or `fr`.
 - **MVP brand kit folder**: the "MVP Program Brand Kit" the user downloaded from the MVP program
