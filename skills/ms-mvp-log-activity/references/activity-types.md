@@ -56,7 +56,8 @@ field names.
 - Talks: the day the session was delivered, not the first day of the event.
 - Content: the day it became public.
 - Repositories: the day the repository or package became public.
-- Series: the last date the user contributed.
+- Series (one entry that groups several contributions, such as a quarter of posts): the date of the
+  last one. A single contribution keeps its own date, even when follow-ups came later.
 - The annual review counts a fixed contribution period, 1 April to 31 March, so an activity's date
   decides which review it belongs to
   ([guidance](https://learn.microsoft.com/en-us/mvp/contributing/how-to-share), MVP sign-in needed).
