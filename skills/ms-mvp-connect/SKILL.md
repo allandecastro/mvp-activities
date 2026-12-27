@@ -5,7 +5,7 @@ description: >
   reconnect when an mvp-portal tool reports that the sign-in is missing or expired.
   Triggers: "set up the MVP plugin", "connect to the MVP portal", "sign in again", "my MVP session expired".
 metadata:
-  version: "0.12.0"
+  version: "0.13.0"
 ---
 
 # Connect to the MVP portal
