@@ -55,10 +55,9 @@ the table above.
 
 ## 2. Window and counts
 
-For the rolling 12 months, show the coverage first with the dashboard widget of `ms-mvp-dashboard`
-when the app can render it; the points below are what to read from it. For any other period, give
-the same figures as text or a table: the widget always counts up to today.
-
+Show the coverage first with the dashboard widget of `ms-mvp-dashboard` when the app can render it;
+the points below are what to read from it. For any period other than the rolling 12 months, pass the
+script's `from` and `to` to the widget as `windowStart` and `windowEnd`.
 
 - State the period first, using the `label` from the script.
 - For the counts, keep the activities dated from `from` to `to`, both included, by the date of the

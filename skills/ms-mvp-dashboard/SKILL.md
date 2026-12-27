@@ -2,7 +2,8 @@
 name: ms-mvp-dashboard
 description: >
   This skill should be used when the user wants to see their Microsoft MVP activities visually.
-  Triggers: "show my MVP dashboard", "visualize my contributions", "how is my MVP year looking".
+  Triggers: "show my MVP dashboard", "visualize my contributions", "how is my MVP year looking",
+  "show my dashboard for the 2026-2027 MVP contribution period".
 metadata:
   version: "0.13.1"
 ---
@@ -19,11 +20,18 @@ is needed for the rendering; the data comes from `mvp_list_activities` or a past
 1. Get the activities: `mvp_list_activities` with `details=true` (the list alone has no technology
    areas or URLs; `details` reads each activity, which takes a few seconds), or the user's pasted
    "My Activities" list. Without technology areas, say so rather than showing an empty breakdown.
-2. Window: the rolling 12 months ending today, unless the user gives a start date.
+2. Window: the rolling 12 months ending today, unless the user gives a start date. For an MVP
+   contribution period (1 April to 31 March) or a range with an end date, get the dates from
+   `python3 ${CLAUDE_PLUGIN_ROOT}/skills/ms-mvp-review-activities/scripts/review_period.py` (with
+   `current`, `previous`, `2026-2027`, or `--from` and `--to`) and pass its `from`, `to` and `today`
+   to the widget as `windowStart`, `windowEnd` and `today`. For a period in progress, the counts stop
+   at today. If the user names a single year, ask whether they mean the calendar year or an MVP
+   contribution period.
 3. The widget computes the figures itself. Without the widget, compute with code, not by eye:
    - count per month (every month of the window, zeros included) and per activity type;
    - count per primary technology area;
-   - activities leaving the window in the next 30 days;
+   - activities leaving the window in the next 30 days (rolling window only: nothing leaves a fixed
+     period);
    - the longest run of empty months;
    - if `~/.mvp-activities/metrics/snapshots.csv` exists, the latest value per item.
 
@@ -62,5 +70,6 @@ Data shape:
 
 ```json
 { "today": "YYYY-MM-DD", "windowStart": "YYYY-MM-DD (optional)",
+  "windowEnd": "YYYY-MM-DD (optional, with windowStart: last day of a fixed period)",
   "activities": [ { "date": "YYYY-MM-DD", "type": "...", "title": "...", "primaryTechnology": "...", "url": "..." } ] }
 ```
