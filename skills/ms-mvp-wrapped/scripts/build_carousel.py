@@ -316,7 +316,8 @@ def slides_for(acts, a, extra, logos):
             len(g['content']), e(lang['content']), rows)))
     if g['oss']:
         def short_name(t):  # the project name before its tagline: "Vela: framework..." -> "Vela"
-            n = re.split(r'\s*(?::|\s[-–]\s)\s*', t, maxsplit=1)[0].strip()
+            t = re.sub(r'^github\s+(?:code sample|sample code|sample|repository|repo|project)\s*[:–—-]\s*', '', t.strip(), flags=re.I)
+            n = re.split(r'\s*(?::|\s[-–—]\s)\s*', t, maxsplit=1)[0].strip()
             return n if len(n) <= 48 else n[:46].rsplit(' ', 1)[0] + '…'
         rows = ''.join('<div class="kv"><span>%s</span></div>' % e(short_name(x['title'])) for x in g['oss'][:6])
         S.append(('db', 'stars', '<div class="huge">%d</div><div class="big">%s</div><div class="list">%s</div>' % (

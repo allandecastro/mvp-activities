@@ -74,3 +74,10 @@ test('June and July have different short names in French', () => {
   assert.match(html, />Juin</)
   assert.match(html, />Juil</)
 })
+
+test('open source projects are listed by name', () => {
+  const titles = ['Vela: framework for plugins', 'GitHub Code Sample – Copilot In Sales Extension', 'vela-agentic: agents', 'GitHub Copilot quota tracker']
+  const html = build('2026-01-01', '2026-12-31', '2027-01-05',
+    titles.map((title, i) => ({ title, type: 'Open Source/Project/Sample code/Tools', date: `2026-05-1${i}` })))
+  for (const name of ['Vela', 'Copilot In Sales Extension', 'vela-agentic', 'GitHub Copilot quota tracker']) assert.ok(html.includes(`<span>${name}</span>`), name)
+})

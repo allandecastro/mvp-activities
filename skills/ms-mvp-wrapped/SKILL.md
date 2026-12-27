@@ -20,7 +20,7 @@ figure, an audience size or a view count.
 
 ## 1. Settle the scope (one question round)
 
-Ask, in one round:
+Ask, in one round, only what the user has not already said:
 
 - **Period**, one of two:
   - **Calendar year** (default: the current year), 1 January to 31 December. The cover says "My year
@@ -33,6 +33,7 @@ Ask, in one round:
   Do not offer the rolling 12 months: they touch 13 calendar months, so the week by week slide is
   left out. For a year still in progress, say that the recap is partial: the monthly average and the
   number of weeks stop at today.
+- **Name and category** for the cover: suggest the name from `mvp_status` and their award category.
 - **Language** of the slides: `en` or `fr`.
 - **MVP brand kit folder**: the "MVP Program Brand Kit" the user downloaded from the MVP program
   (their own copy: never download it, copy it into the plugin or commit it).
@@ -46,7 +47,8 @@ Ask, in one round:
 
 ## 2. Get the activities
 
-Call `mvp_list_activities` with `from` and `to` set to the period and `limit` 1000. Save the JSON it
+Call `mvp_list_activities` with `from` and `to` set to the period, `limit` 1000 and `details=true`
+(without it there is no technology area, and the "Top technology" slide is left out). Save the JSON it
 returns to `activities.json` in the working directory. If nothing is logged in the period, say so and
 offer `ms-mvp-review-activities` to find what is missing before building a recap.
 
@@ -55,16 +57,19 @@ first (with `ms-mvp-log-activity`, update section); build anyway if the user pre
 
 - talks without the event in the title (the talks slide reads the event from a "(EVENT 2026)"
   suffix; until fixed, pass the events in `extra.json`);
-- placeholders such as "[X]" in a description;
+- placeholders such as "[X]" in a title or a description (descriptions come with `raw=true`);
 - entries the MVP program created (`editable=false`) for an event the user also logged: the script
   counts them once, say so;
 - activities that are not what their type says (a booth or hub logged as a talk): ask whether they
-  count as talks.
+  count as talks. If not, and the user does not want to change the portal, remove the `type` of that
+  entry in `activities.json`: it stays in the total only.
+- open source entries whose title does not start with the project name: the slide shows the start of
+  the title.
 
 Pass the user's time zone with `--tz` (for example `Europe/Paris`) when the list holds raw portal
 dates, so a 27 May talk does not land on 26 May.
 
-## 3. Write the extras file (only what the user gave)
+## 3. Write the extras file (what the user gave, and event names read from their titles)
 
 `extra.json`, every key optional:
 
