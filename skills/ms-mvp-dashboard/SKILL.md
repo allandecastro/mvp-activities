@@ -4,7 +4,7 @@ description: >
   This skill should be used when the user wants to see their Microsoft MVP activities visually.
   Triggers: "show my MVP dashboard", "visualize my contributions", "how is my MVP year looking".
 metadata:
-  version: "0.13.0"
+  version: "0.13.1"
 ---
 
 # MVP activities dashboard

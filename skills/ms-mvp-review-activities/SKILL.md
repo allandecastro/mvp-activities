@@ -7,7 +7,7 @@ description: >
   the last 12 months", "review my 2026-2027 MVP contributions", "review my current MVP contribution
   period", "review this nomination page".
 metadata:
-  version: "0.13.0"
+  version: "0.13.1"
 ---
 
 # Review MVP activities
