@@ -431,6 +431,14 @@ python3 widgets/render.py widgets/dashboard.html data.json --page -o dashboard.h
 
 ---
 
+## Contributing
+
+Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Issues are
+public, so never paste a token or anything under NDA. For a security problem, follow
+[SECURITY.md](SECURITY.md). Changes are listed in the [changelog](CHANGELOG.md).
+
+---
+
 ## Disclaimer
 
 - **Not affiliated with Microsoft.** This is an independent community project. Microsoft, MVP and

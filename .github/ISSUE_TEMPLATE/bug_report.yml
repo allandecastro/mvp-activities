@@ -1,0 +1,53 @@
+name: Bug report
+description: Something does not work as described.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Do not paste a token, the content of `~/.mvp-activities`, anything under NDA, or other people's activities. Check your screenshots too.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Sign-in to the portal
+        - Logging or updating an activity
+        - Reviewing activities
+        - Wrapped
+        - Dashboard or export
+        - Feedback search, URLs, writing or profile
+        - Metrics snapshot
+        - Docker
+        - Installation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you asked the agent, what it did, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message
+      description: Remove any token or personal data first.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      placeholder: e.g. 0.13.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Agent, operating system, Node.js version.
+      placeholder: e.g. Claude Code, Windows 11, Node.js 22
+    validations:
+      required: true
