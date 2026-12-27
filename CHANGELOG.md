@@ -1,0 +1,21 @@
+# Changelog
+
+Changes that users will notice, newest first. Versions before 0.13.0 are not listed.
+
+## Unreleased
+
+## 0.13.0 - 2026-12-27
+
+### New
+
+- Reviews by MVP contribution period (1 April to 31 March), or for your own dates. The rolling 12
+  months stay the default. Contributed by [@sympmarc](https://github.com/sympmarc) in
+  [#1](https://github.com/allandecastro/mvp-activities/pull/1).
+- Wrapped for a calendar year or an MVP year. For a year in progress, the averages stop at today.
+
+### Fixed
+
+- The Wrapped left out talks at third-party events, videos and event organizer roles.
+- The "Top technology" slide was missing when following the skill.
+- Reviews read the whole activity list, so an entry logged with the wrong year is found instead of
+  being reported as missing.
