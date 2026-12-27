@@ -22,9 +22,17 @@ figure, an audience size or a view count.
 
 Ask, in one round:
 
-- **Period**: calendar year (default: the current year, 1 Jan to 31 Dec) or the MVP award cycle
-  (renewals run from March to March). The cover says "My MVP year" only for an award cycle, and
-  "My year in the community" for a calendar year.
+- **Period**, one of two:
+  - **Calendar year** (default: the current year), 1 January to 31 December. The cover says "My year
+    in the community".
+  - **MVP year**, 1 April to 31 March, the period the annual review counts. The cover says "My MVP
+    year 2025-26". Suggest the last one that ended, and take its dates from
+    `python3 ${CLAUDE_PLUGIN_ROOT}/skills/ms-mvp-review-activities/scripts/review_period.py previous`
+    (or `current`, or `2025-2026`): use its `from` and `to`.
+
+  Do not offer the rolling 12 months: they touch 13 calendar months, so the week by week slide is
+  left out. For a year still in progress, say that the recap is partial: the monthly average and the
+  number of weeks stop at today.
 - **Language** of the slides: `en` or `fr`.
 - **MVP brand kit folder**: the "MVP Program Brand Kit" the user downloaded from the MVP program
   (their own copy: never download it, copy it into the plugin or commit it).
@@ -105,6 +113,8 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/ms-mvp-wrapped/scripts/build_carousel.py ac
   --photo photo.jpg --country FR \
   -o mvp-wrapped-2026.pdf --png slides
 ```
+
+For an MVP year: `--from 2025-04-01 --to 2026-03-31` and `-o mvp-wrapped-2025-26.pdf`.
 
 It prints a JSON summary (slides kept, paths). Slides without data are left out: no talks, no talks
 slide. The "This year, I was" slide names the main kind of contribution (The Speaker, The Builder, The
