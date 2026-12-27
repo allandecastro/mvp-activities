@@ -6,6 +6,9 @@ Usage:
       [--category "Business Applications"] [--handle "/in/janedoe"] [--extra EXTRA.json] \
       [--brand-kit "/path/MVP Program Brand Kit"] [--lang en|fr] -o OUT.pdf [--png DIR] [--html-only]
 
+Period: 1 January to 31 December (calendar year) or 1 April to 31 March (MVP year). The cover says
+"My MVP year" only for the second one.
+
 ACTIVITIES.json is the output of mvp_list_activities (an object with "activities", or a bare list).
 EXTRA.json holds only figures and words the user gave (never estimates):
   {"stats": [{"value": "120", "label": "attendees at my user group"}], "highlights": ["Title"],
@@ -28,7 +31,7 @@ C = dict(bb='#091f2c', b13='#1e3355', db='#2a446f', b='#0078d4', b7='#2c8bd9', b
          o='#ff5c39', lo='#ffa38b', w='#ffffff')
 
 L = {
-    'en': dict(cover1='My MVP year', cover1_cal='My year in the community', cover2='Wrapped', total='contributions to the community',
+    'en': dict(cover1='My MVP year', cover1_cal='My year in the community', cover1_any='In the community', cover2='Wrapped', total='contributions to the community',
                active='About {n} a month', heat='The year, week by week',
                heat_sub='{w} of {t} weeks with at least one contribution', legend=('1 a week', '2', '3 or more', 'busiest month'), unit=('contribution', 'contributions'), talks='talks', talk='talk', talks_sub='On stage at',
                content='pieces of content', oss='open source projects', feedback='product feedback sessions and threads',
@@ -45,7 +48,7 @@ L = {
                **{'and': '&'}, arch_second='And {n} {what}.',
                arch_what=dict(talks='talks', content='pieces of content', oss='open source projects',
                               feedback='product feedback contributions', community='community roles')),
-    'fr': dict(cover1='Mon année MVP', cover1_cal='Mon année dans la communauté', cover2='Wrapped', total='contributions à la communauté',
+    'fr': dict(cover1='Mon année MVP', cover1_cal='Mon année dans la communauté', cover1_any='Dans la communauté', cover2='Wrapped', total='contributions à la communauté',
                active='Environ {n} par mois', heat='L’année, semaine par semaine',
                heat_sub='{w} semaines sur {t} avec au moins une contribution', legend=('1 dans la semaine', '2', '3 ou plus', 'mois le plus chargé'), unit=('contribution', 'contributions'), talks='talks', talk='talk', talks_sub='Sur scène à',
                content='contenus publiés', oss='projets open source', feedback='sessions et échanges de feedback produit',
@@ -66,17 +69,21 @@ L = {
 MONTHS = {'en': 'January February March April May June July August September October November December',
           'fr': 'janvier février mars avril mai juin juillet août septembre octobre novembre décembre'}
 GROUPS = {
-    'talks': ['Speaker/Presenter at Third-party Event', 'Speaker/Presenter at Microsoft Event'],
-    'content': ['Blog', 'Article', 'Book/E-book', 'Podcast', 'Webinar/Online Training/Video/Livestream'],
+    'talks': ['Speaker/Presenter at Third-party Event', 'Speaker/Presenter at Microsoft Event', 'Speaker/Presenter for Event'],
+    'content': ['Blog', 'Article', 'Book/E-book', 'Podcast', 'Webinar/Online Training/Video/Livestream', 'Video'],
     'oss': ['Open Source/Project/Sample code/Tools'],
     'feedback': ['Product Feedback', 'Content Feedback and Editing'],
-    'community': ['User Group Owner', 'Mentorship/Coaching', 'Online Support'],
+    'community': ['User Group Owner', 'Mentorship/Coaching', 'Online Support', 'Co-organizer for Event', 'Planning committee for Event'],
 }
+# the portal does not always use the same capitals ("Third-party event"): match the types in any case
+CANONICAL = {t.lower(): t for types in GROUPS.values() for t in types}
 SHORT = {'en': {'Webinar/Online Training/Video/Livestream': 'Video', 'Book/E-book': 'Book', 'User Group Owner': 'User group',
-                'Mentorship/Coaching': 'Mentoring', 'Online Support': 'Online support'},
+                'Mentorship/Coaching': 'Mentoring', 'Online Support': 'Online support',
+                'Co-organizer for Event': 'Event co-organizer', 'Planning committee for Event': 'Event planning'},
          'fr': {'Webinar/Online Training/Video/Livestream': 'Vidéo', 'Book/E-book': 'Livre', 'User Group Owner': 'User group',
                 'Mentorship/Coaching': 'Mentorat', 'Online Support': 'Support en ligne', 'Article': 'Article', 'Blog': 'Blog',
-                'Podcast': 'Podcast'}}
+                'Podcast': 'Podcast', 'Video': 'Vidéo', 'Co-organizer for Event': 'Co-organisation d’événement',
+                'Planning committee for Event': 'Organisation d’événement'}}
 
 
 def e(s):
@@ -124,7 +131,8 @@ def load(path, frm, to, tz=None):
             continue
         d = local_day(a.get('date'), tz)
         if len(d) == 10 and frm <= d <= to:
-            out.append({'date': d, 'type': a.get('type') or a.get('activityTypeName') or '',
+            kind = a.get('type') or a.get('activityTypeName') or ''
+            out.append({'date': d, 'type': CANONICAL.get(kind.lower(), kind),
                         'title': a.get('title') or '', 'tech': tech_name(a.get('primaryTechnology') or a.get('technologyFocusArea')),
                         'high': bool(a.get('highImpact') or a.get('isHighImpact'))})
     return out
@@ -165,6 +173,20 @@ def months_between(frm, to):
         if m == 13:
             y, m = y + 1, 1
     return res
+
+
+def period_kind(frm, to):
+    """'calendar' (1 January to 31 December), 'mvp' (1 April to 31 March) or 'other'."""
+    years = int(to[:4]) - int(frm[:4])
+    if (frm[5:], to[5:], years) == ('01-01', '12-31', 0):
+        return 'calendar'
+    if (frm[5:], to[5:], years) == ('04-01', '03-31', 1):
+        return 'mvp'
+    return 'other'
+
+
+def year_label(frm, to):
+    return to[:4] if frm[:4] == to[:4] else '%s-%s' % (frm[:4], to[2:4])
 
 
 def find_logo(kit, variant):
@@ -227,30 +249,33 @@ ARROW = '<svg width="34" height="20" viewBox="0 0 34 20" aria-hidden="true"><pat
 def slides_for(acts, a, extra, logos):
     lang = L[a.lang]
     short = SHORT[a.lang]
-    y_label = a.to[:4] if a.frm[:4] == a.to[:4] else '%s-%s' % (a.frm[:4], a.to[2:4])
+    y_label = year_label(a.frm, a.to)
     S = []  # (bg, decoration, body)
-    # an MVP year is the award cycle (renewals run from March to March), not a calendar year
-    calendar = a.frm[5:10] == '01-01' and a.to[5:10] == '12-31'
+    kind = period_kind(a.frm, a.to)
+    # a period still in progress is averaged over the days gone by, not over the months to come
+    end = min(a.to, a.today) if a.today >= a.frm else a.to
+    d0, d1 = datetime.date.fromisoformat(a.frm), datetime.date.fromisoformat(end)
 
     logo = '<img class="logo" src="%s" alt="Microsoft MVP">' % logos['b13'] if logos.get('b13') else ''
     photo = '<img class="photo" src="%s" alt="">' % a.photo_uri if a.photo_uri else ''
     flag = flag_svg(a.country) if a.country else ''
-    S.append(('b13', 'both', '<div class="label lb">%s</div><div class="mega">%s</div><div class="title lb">%s</div>'
+    S.append(('b13', 'both', '<div class="label lb">%s</div><div class="mega%s">%s</div><div class="title lb">%s</div>'
               '<div class="who%s">%s<div><b>%s%s</b><span>%s</span></div></div>%s' % (
-                  e(lang['cover1_cal'] if calendar else lang['cover1']), e(y_label), e(lang['cover2']), ' withphoto' if photo else '', photo, e(a.name),
+                  e(lang[{'calendar': 'cover1_cal', 'mvp': 'cover1'}.get(kind, 'cover1_any')]), '' if len(y_label) == 4 else ' range', e(y_label), e(lang['cover2']), ' withphoto' if photo else '', photo, e(a.name),
                   flag, e(a.category or ''), logo)))
 
     ms = months_between(a.frm, a.to)
     per = collections.Counter(x['date'][:7] for x in acts)
-    active = sum(1 for m in ms if per.get(m))
     # a monthly average sets off the total; "12 of 12 months" read as a comparison that shrank it
-    avg = round(len(acts) / len(ms)) if ms else 0
-    sub = '<div class="sub">%s</div>' % e(lang['active'].format(n=avg)) if len(ms) >= 3 and avg >= 2 else ''
+    avg = round(sum(1 for x in acts if x['date'] <= end) / (((d1 - d0).days + 1) / 30.4375))
+    sub = '<div class="sub">%s</div>' % e(lang['active'].format(n=avg)) if len(months_between(a.frm, end)) >= 3 and avg >= 2 else ''
     S.append(('b', 'stars', '<div class="huge">%d</div><div class="big">%s</div>%s' % (
         len(acts), e(lang['total']), sub)))
 
     if len(ms) == 12:
         names = MONTHS[a.lang].split()
+        starts = collections.Counter(n[:3] for n in names)  # "juin" and "juillet" need a fourth letter
+        abbr = [n[:3 if starts[n[:3]] == 1 else 4].capitalize() for n in names]
         per_week = collections.Counter()
         for x in acts:
             per_week[(x['date'][:7], min((int(x['date'][8:]) - 1) // 7, 4))] += 1
@@ -269,9 +294,8 @@ def slides_for(acts, a, extra, logos):
             n = per.get(m, 0)
             cls = 'tile' + (' on' if n else '') + (' peak' if n and n == top_m else '')
             tiles.append('<div class="%s"><span class="mn">%s</span><b>%s</b><div class="wk">%s</div></div>' % (
-                cls, e(names[mo - 1][:3].capitalize()), n or '', ''.join(cells)))
-        iso = {datetime.date.fromisoformat(x['date']).isocalendar()[:2] for x in acts}
-        d0, d1 = datetime.date.fromisoformat(a.frm), datetime.date.fromisoformat(a.to)
+                cls, e(abbr[mo - 1]), n or '', ''.join(cells)))
+        iso = {datetime.date.fromisoformat(x['date']).isocalendar()[:2] for x in acts if x['date'] <= end}
         all_weeks = {(d0 + datetime.timedelta(days=i)).isocalendar()[:2] for i in range((d1 - d0).days + 1)}
         lg = lang['legend']
         legend = '<div class="legend"><span><i class="w1"></i>%s</span><span><i class="w2"></i>%s</span><span><i class="w3"></i>%s</span><span><i class="pk"></i>%s</span></div>' % tuple(map(e, lg))
@@ -374,7 +398,8 @@ def slides_for(acts, a, extra, logos):
             continue
         S.append(('db', 'circuit' if len(g['stats']) <= 4 else 'none', '<div class="label lb">%s</div><div class="grid">%s</div>' % (e(g.get('label') or lang['numbers']), cells)))  # six cards leave no room for the line art
 
-    nxt = extra.get('next') or lang['next'].format(y=int(a.to[:4]) + 1)
+    nxt = extra.get('next') or lang['next'].format(
+        y='%d-%02d' % (int(a.to[:4]), (int(a.to[:4]) + 1) % 100) if kind == 'mvp' else int(a.to[:4]) + 1)
     # small line pointing to the project that made the carousel; "credit": false in extra.json removes it
     credit = ''  # the credit sits in the footer of every slide (see render)
     logo = '<img class="logo" src="%s" alt="Microsoft MVP">' % logos['bb'] if logos.get('bb') else ''
@@ -412,6 +437,7 @@ body{font-family:Selawik,"Segoe UI",sans-serif;color:#fff}
 .label{font-size:38px;font-weight:400;margin-bottom:16px;opacity:.85}
 .lb{color:%(lb)s;opacity:1}.lb2{color:%(b1)s;opacity:1}.blue{color:%(b)s}.w{color:#fff}
 .mega{font-size:330px;font-weight:700;letter-spacing:-.045em;line-height:.86}
+.mega.range{font-size:250px;line-height:1;white-space:nowrap}
 .huge{font-size:310px;font-weight:700;letter-spacing:-.045em;line-height:.88}
 .title{font-size:120px;font-weight:700;letter-spacing:-.03em;line-height:1.02}
 .big{font-size:62px;font-weight:700;letter-spacing:-.015em;line-height:1.1;margin-top:20px;max-width:880px}
@@ -560,11 +586,12 @@ def main():
     p.add_argument('--flag', help='Flag image file, for a country without a built-in flag')
     p.add_argument('--lang', default='en', choices=sorted(L))
     p.add_argument('--tz', help='Time zone of the user (e.g. Europe/Paris) to read portal dates as local days; default: this machine')
+    p.add_argument('--today', default=datetime.date.today().isoformat(), help="Replace today's date (YYYY-MM-DD)")
     p.add_argument('-o', '--out', required=True)
     p.add_argument('--png', help='Also write one PNG per slide into this folder (needs pdftoppm)')
     p.add_argument('--html-only', action='store_true')
     a = p.parse_args()
-    for d in (a.frm, a.to):
+    for d in (a.frm, a.to, a.today):
         if not re.match(r'^\d{4}-\d{2}-\d{2}$', d):
             sys.exit('Dates must be YYYY-MM-DD.')
     acts = load(a.activities, a.frm, a.to, a.tz)
@@ -605,11 +632,11 @@ def main():
         from pypdf import PdfReader, PdfWriter
         w = PdfWriter(clone_from=PdfReader(a.out))
         w.metadata = None
-        w.add_metadata({'/Title': 'MVP Wrapped %s' % a.to[:4], '/Author': a.name, '/Creator': a.name, '/Producer': a.name})
+        w.add_metadata({'/Title': 'MVP Wrapped %s' % year_label(a.frm, a.to), '/Author': a.name, '/Creator': a.name, '/Producer': a.name})
         with open(a.out, 'wb') as f:
             w.write(f)
     except Exception:
-        if not set_pdf_info(a.out, {'Title': 'MVP Wrapped %s' % a.to[:4], 'Author': a.name, 'Creator': a.name, 'Producer': a.name}):
+        if not set_pdf_info(a.out, {'Title': 'MVP Wrapped %s' % year_label(a.frm, a.to), 'Author': a.name, 'Creator': a.name, 'Producer': a.name}):
             summary['metadata'] = 'Could not set the PDF author; the file still shows the browser as creator.'
     if a.png:
         os.makedirs(a.png, exist_ok=True)

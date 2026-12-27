@@ -89,7 +89,7 @@ Ask your agent: *"Make my MVP Wrapped for 2026"*. It asks, in one round:
 
 | Question | Default |
 |---|---|
-| Period: calendar year, or your MVP award cycle (March to March) | Current calendar year |
+| Period: calendar year (January to December), or your MVP year (1 April to 31 March) | Current calendar year |
 | Language of the slides | English (`en`), French (`fr`) also available |
 | Your profile photo and your country, for the cover and its flag | No photo, no flag |
 | The folder of your *MVP Program Brand Kit*, for the logo | No logo |
@@ -346,7 +346,7 @@ alone in `~/.mvp-activities/token`, and put `{ "email": "you@example.com" }` in
 - "Which product feedback did I give Microsoft that I never logged?" (needs a mail connector)
 - "Find the URL of my session at ..."
 - "Update the title of my last talk to include the event"
-- "Make my MVP Wrapped for 2026"
+- "Make my MVP Wrapped for 2026", or "for my 2025-2026 MVP year"
 - "Export my MVP activities to CSV"
 
 ---
