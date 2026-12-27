@@ -1,4 +1,9 @@
-<h1 align="center">mvp-activities</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo-light.svg" width="420" alt="mvp-activities">
+  </picture>
+</h1>
 
 <p align="center">
   <strong>Agent skills and a local MCP server to keep your Microsoft MVP portal activities complete and accurate.</strong>
