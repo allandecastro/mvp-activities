@@ -98,6 +98,7 @@ Ask your agent: *"Make my MVP Wrapped for 2026"*. It asks, in one round:
 | Language of the slides | English (`en`), French (`fr`) also available |
 | Your profile photo and your country, for the cover and its flag | No photo, no flag |
 | The folder of your *MVP Program Brand Kit*, for the logo | No logo |
+| Optional slides (see below) | None |
 | Optional: highlights to feature, and figures you know for sure | Taken from your activities |
 
 Before building, the agent points out what would make the recap wrong (a talk without its event in
@@ -111,6 +112,17 @@ Cover, total and monthly average, the year week by week, talks and the events yo
 open source projects, product feedback (a count only: the details stay under NDA), community roles,
 busiest month, "This year, I was" (your main kind of contribution, with the real counts), highlights,
 and a thank-you slide. A slide without data is left out.
+
+You can add these optional slides. The agent offers them, and none is added unless you pick it:
+
+| Slide | Key in `extra.json` |
+|---|---|
+| The year at a glance: what is behind the total | `glance` |
+| Talks with their event and month, instead of the event names only | `talk_months` |
+| Guest appearances: podcasts, panels, videos | `appearances` |
+| A webinar or podcast series, with its topics | `series` |
+| Your most read posts, with their views | `posts` |
+| Your merged pull requests, per project | `pull_requests` |
 
 ### Customize
 

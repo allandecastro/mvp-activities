@@ -4,6 +4,11 @@ Changes that users will notice, newest first. Versions before 0.13.0 are not lis
 
 ## Unreleased
 
+### New
+
+- Wrapped: optional slides to pick from: the year at a glance, talks with their event and month, guest
+  appearances, a series with its topics, most read posts, and merged pull requests per project.
+
 ## 0.13.1 - 2026-12-27
 
 ### Fixed

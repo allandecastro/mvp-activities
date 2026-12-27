@@ -43,8 +43,10 @@ Ask, in one round, only what the user has not already said:
 - **Cover**: the profile photo (the one on their public MVP profile, saved as a file, or any photo
   they give) and their country (ISO code: FR, PT, BR, IN...) for the small flag next to their name.
   Every country flag is bundled (flag-icons, MIT); `--flag FILE` overrides it.
-- **Optional**: a LinkedIn handle, two or three highlights to feature, and
-  figures they know for sure (for example "110 speakers at the conference I co-organize").
+- **Optional slides**: offer them as a list to pick from, none by default (step 3 has the details):
+  the year at a glance, talks with their event and month, guest appearances, a series with its topics,
+  most read posts, merged pull requests per project. Suggest first the ones their activities fit.
+- **Optional**: a LinkedIn handle, two or three highlights to feature, and figures they know for sure (for example "110 speakers at the conference I co-organize").
 
 ## 2. Get the activities
 
@@ -86,6 +88,44 @@ dates, so a 27 May talk does not land on 26 May.
 ```
 
 Without `highlights`, the script uses activities flagged High Impact (up to three) or skips the slide.
+
+### Optional slides
+
+Add only the keys of the slides the user picked. Without them, the carousel does not change.
+
+```json
+{
+  "glance": [{"label": "Webinars", "value": 18}, {"label": "Blog posts", "value": 17}],
+  "talk_months": true,
+  "appearances": [{"title": "Episode or panel title", "detail": "Show, with whom, month"}],
+  "series": [{"label": "episodes of my webinar", "value": 18, "topics": ["Permissions", "Search"]}],
+  "posts": {"views": 5200, "top": [{"title": "Post title", "views": 2100}]},
+  "pull_requests": [{"project": "Project A", "merged": 12}, {"project": "Project B", "merged": 7}]
+}
+```
+
+- `glance`: up to six counts, in the user's order, that say what is behind the total. Count them from
+  the activities and show them to the user first. Never put product feedback topics in a label.
+- `talk_months`: the talks slide lists each event with its month instead of the names only, for up to
+  six events. When the titles do not carry the event, give it in `events` as
+  `{"name": "Conference A", "month": 4}`.
+- `appearances`: podcasts, panels and videos where the user was a guest, not the host. The number is
+  the length of the list, and the first four are shown.
+- `series`: one slide per series (webinar, podcast, newsletter) with up to twelve topics, on five
+  lines at most: keep them short. Count only the sessions the user took part in.
+- `posts`: up to five posts, sorted by views, and the total on top if `views` is set. Take the figures
+  from the statistics of the user's blog, for the period, and only if the user gives them or gives you
+  access. Leave `views` out if the total covers anything else (the home page, older posts).
+- `pull_requests`: merged pull requests per project. The script does the sum: with more than six
+  projects, it shows the first five and groups the rest. Count them on GitHub, for public repositories
+  and by merge date, and show the list to the user before building:
+  `https://github.com/search?type=pullrequests&q=author:USER+is:pr+is:public+is:merged+merged:2026-01-01..2026-12-31`.
+  Ask whether to count the pull requests to their own repositories (`-user:USER` leaves them out).
+
+Figures are whole numbers without separators (`2100`, not `"2,100"`): the script stops on anything
+else. Long names are cut to fit: shorten them in `extra.json` when the cut reads badly.
+
+### Slides of the user's own figures
 
 `stats` gives one "In numbers" slide of up to six cards. To give a set of figures its own slide, use
 `stat_slides`, one slide per group, in order:

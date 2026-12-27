@@ -14,7 +14,12 @@ EXTRA.json holds only figures and words the user gave (never estimates):
   {"stats": [{"value": "120", "label": "attendees at my user group"}], "highlights": ["Title"],
    "stat_slides": [{"label": "Community Summit", "hero": {"value": "80", "label": "speakers"},
                     "stats": [{"value": "73", "label": "sessions"}], "bars": {"caption": "...", "values": [3, 8]}}],
-   "events": ["PPCC", "EPPC"], "thanks": "...", "next": "...", "archetype": false}
+   "posts": {"views": 5200, "top": [{"title": "My post", "views": 2100}]},
+   "pull_requests": [{"project": "Some project", "merged": 12}], "talk_months": true,
+   "glance": [{"label": "Webinars", "value": 18}],
+   "series": [{"label": "episodes of my webinar", "value": 18, "topics": ["Permissions"]}],
+   "appearances": [{"title": "Podcast episode", "detail": "Show name, May"}],
+   "events": ["PPCC", {"name": "EPPC", "month": 6}], "thanks": "...", "next": "...", "archetype": false}
 --brand-kit points to the user's own copy of the MVP Program Brand Kit (from the MVP program).
 The logo PNGs are used exactly as provided, on a background of the same color, on the first and
 last slides only. Without a brand kit, the slides carry no logo.
@@ -37,6 +42,8 @@ L = {
                content='pieces of content', oss='open source projects', feedback='product feedback sessions and threads',
                feedback_sub='The details stay under NDA.', community='community roles', tech='Top technology',
                tech_sub='of my contributions', busiest='Busiest month', months='J F M A M J J A S O N D',
+               glance='What I did', glance_sub='{y} at a glance', series_sub='On topics like', guest=('guest appearance', 'guest appearances'),
+               posts='Most read posts', views='views on my posts', prs=('merged pull request', 'merged pull requests'), others='Other projects',
                highlights='Highlights', numbers='In numbers', archetype='This year, I was', thanks='Thank you',
                thanks_sub='To everyone who came, read, tried and pushed back.', next='See you in {y}',
                arch=dict(talks=('The Speaker', '{n} of my {t} contributions were talks.'),
@@ -54,6 +61,8 @@ L = {
                content='contenus publiés', oss='projets open source', feedback='sessions et échanges de feedback produit',
                feedback_sub='Les détails restent sous NDA.', community='rôles dans la communauté', tech='Techno n°1',
                tech_sub='de mes contributions', busiest='Le mois le plus chargé', months='J F M A M J J A S O N D',
+               glance='Ce que j’ai fait', glance_sub='{y} en un coup d’œil', series_sub='Au programme, entre autres', guest=('apparition en invité', 'apparitions en invité'),
+               posts='Mes articles les plus lus', views='vues sur mes articles', prs=('pull request fusionnée', 'pull requests fusionnées'), others='Autres projets',
                highlights='Les temps forts', numbers='En chiffres', archetype='Cette année, j’étais', thanks='Merci',
                thanks_sub='À toutes celles et ceux qui sont venus, ont lu, testé et challengé.', next='Rendez-vous en {y}',
                arch=dict(talks=('Le Speaker', '{n} de mes {t} contributions étaient des talks.'),
@@ -103,6 +112,29 @@ def event_of(title):
     if not m:
         return None
     return re.sub(r'\s*\b(?:19|20)\d{2}\b\s*', ' ', m.group(1)).strip() or None
+
+
+def count_of(v, where):
+    """A figure the user gave, as a whole number: anything else is refused, not guessed."""
+    if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+        sys.exit('%s must be a whole number, without separators (got %r).' % (where, v))
+    return v
+
+
+def number(n, lang):
+    return format(n, ',').replace(',', '\u202f' if lang == 'fr' else ',')
+
+
+def talk_events(talks, given):
+    """[(event, month or None)] in date order, once per event and month. The events the user gave win."""
+    if given:
+        rows = [(g.get('name'), g.get('month')) if isinstance(g, dict) else (g, None) for g in given]
+        for name, m in rows:
+            if m is not None and not (count_of(m, 'The month of %s' % name) and m <= 12):
+                sys.exit('The month of %s must be between 1 and 12.' % name)
+    else:
+        rows = [(event_of(x['title']), int(x['date'][5:7])) for x in sorted(talks, key=lambda x: x['date'])]
+    return list(dict.fromkeys(r for r in rows if r[0]))
 
 
 def local_day(v, tz):
@@ -277,6 +309,13 @@ def slides_for(acts, a, extra, logos):
     S.append(('b', 'stars', '<div class="huge">%d</div><div class="big">%s</div>%s' % (
         len(acts), e(lang['total']), sub)))
 
+    # Optional slides: each one appears only when its key is in extra.json
+    glance = [(x['label'], count_of(x['value'], 'The value of "%s"' % x['label'])) for x in extra.get('glance', [])][:6]
+    if glance:
+        rows = ''.join('<div class="kv"><span>%s</span><b>%s</b></div>' % (e(k), number(n, a.lang)) for k, n in glance)
+        S.append(('db', 'stars', '<div class="label lb">%s</div><div class="title">%s</div><div class="list tight">%s</div>' % (
+            e(lang['glance_sub'].format(y=y_label)), e(lang['glance']), rows)))
+
     if len(ms) == 12:
         names = MONTHS[a.lang].split()
         starts = collections.Counter(n[:3] for n in names)  # "juin" and "juillet" need a fourth letter
@@ -309,16 +348,38 @@ def slides_for(acts, a, extra, logos):
 
     g = {k: [x for x in acts if x['type'] in v] for k, v in GROUPS.items()}
     if g['talks']:
-        events = extra.get('events') or sorted({ev for ev in (event_of(x['title']) for x in g['talks']) if ev})
-        chips = ''.join('<span class="chip">%s</span>' % e(ev) for ev in events[:12])
+        events = talk_events(g['talks'], extra.get('events'))
+        if events and len(events) <= 6 and all(m for _, m in events) and (extra.get('talk_months') or extra.get('events')):  # room for one line each, with its month
+            names = MONTHS[a.lang].split()
+            where = '<div class="list tight%s">%s</div>' % (' one' if len(events) > 4 else '', ''.join('<div class="kv"><span>%s</span><b>%s</b></div>' % (e(ev), e(names[m - 1])) for ev, m in events))
+        else:
+            names = [ev for ev, _ in events]
+            names = list(dict.fromkeys(names if extra.get('events') else sorted(names)))
+            where = '<div class="chips">%s</div>' % ''.join('<span class="chip">%s</span>' % e(ev) for ev in names[:12])
         S.append(('b13', 'stars', '<div class="huge">%d</div><div class="big">%s</div>%s' % (
             len(g['talks']), e(lang['talk'] if len(g['talks']) == 1 else lang['talks']),
-            '<div class="sub">%s</div><div class="chips">%s</div>' % (e(lang['talks_sub']), chips) if chips else '')))
+            '<div class="sub">%s</div>%s' % (e(lang['talks_sub']), where) if events else '')))
+    guest = extra.get('appearances', [])
+    if guest:
+        rows = ''.join('<div class="card two"><span>%s</span><small>%s</small></div>' % (e(x['title']), e(x.get('detail'))) for x in guest[:4])
+        S.append(('ww', 'stars', '<div class="huge mid blue">%d</div><div class="big">%s</div><div class="cards tight">%s</div>' % (
+            len(guest), e(lang['guest'][len(guest) > 1]), rows)))
     if len(g['content']) >= 2:
         c = collections.Counter(short.get(x['type'], x['type']) for x in g['content'])
         rows = ''.join('<div class="kv"><span>%s</span><b>%d</b></div>' % (e(k), v) for k, v in c.most_common())
         S.append(('ow', 'circuit', '<div class="huge blue">%d</div><div class="big">%s</div><div class="list">%s</div>' % (
             len(g['content']), e(lang['content']), rows)))
+    for x in extra.get('series', []):
+        chips = ''.join('<span class="chip small">%s</span>' % e(t) for t in x.get('topics', [])[:12])
+        S.append(('bb', 'stars', '<div class="huge">%s</div><div class="big two">%s</div>%s' % (
+            number(count_of(x['value'], 'The value of "%s"' % x['label']), a.lang), e(x['label']),
+            '<div class="sub">%s</div><div class="chips topics">%s</div>' % (e(lang['series_sub']), chips) if chips else '')))
+    posts = extra.get('posts') or {}
+    top_posts = sorted(((count_of(x['views'], 'The views of "%s"' % x['title']), x['title']) for x in posts.get('top', [])), key=lambda x: -x[0])[:5]
+    if top_posts:
+        rows = ''.join('<div class="kv"><span>%s</span><b>%s</b></div>' % (e(t), number(n, a.lang)) for n, t in top_posts)
+        total = '<div class="title blue">%s</div><div class="sub">%s</div>' % (number(count_of(posts['views'], 'The total views'), a.lang), e(lang['views'])) if posts.get('views') else ''
+        S.append(('ow', 'none', '<div class="label">%s</div>%s<div class="list tight">%s</div>' % (e(lang['posts']), total, rows)))
     if g['oss']:
         def short_name(t):  # the project name before its tagline: "Vela: framework..." -> "Vela"
             t = re.sub(r'^github\s+(?:code sample|sample code|sample|repository|repo|project)\s*[:–—-]\s*', '', t.strip(), flags=re.I)
@@ -327,6 +388,14 @@ def slides_for(acts, a, extra, logos):
         rows = ''.join('<div class="kv"><span>%s</span></div>' % e(short_name(x['title'])) for x in g['oss'][:6])
         S.append(('db', 'stars', '<div class="huge">%d</div><div class="big">%s</div><div class="list">%s</div>' % (
             len(g['oss']), e(lang['oss']), rows)))
+    prs = sorted(((count_of(x['merged'], 'The pull requests of %s' % x['project']), x['project']) for x in extra.get('pull_requests', [])), key=lambda x: -x[0])
+    prs = [x for x in prs if x[0]]
+    if prs:
+        total = sum(n for n, _ in prs)
+        shown = prs if len(prs) <= 6 else prs[:5] + [(sum(n for n, _ in prs[5:]), lang['others'])]
+        rows = ''.join('<div class="kv"><span>%s</span><b>%s</b></div>' % (e(p), number(n, a.lang)) for n, p in shown)
+        S.append(('db', 'stars', '<div class="huge">%s</div><div class="big">%s</div><div class="list tight%s">%s</div>' % (
+            number(total, a.lang), e(lang['prs'][total > 1]), ' one' if len(shown) > 4 else '', rows)))
     if g['feedback']:
         S.append(('b13', 'stars', '<div class="huge">%d</div><div class="big">%s</div><div class="sub">%s</div>' % (
             len(g['feedback']), e(lang['feedback']), e(lang['feedback_sub']))))
@@ -459,6 +528,9 @@ body{font-family:Selawik,"Segoe UI",sans-serif;color:#fff}
 .chip{font-size:36px;font-weight:700;padding:14px 30px;border-radius:999px;border:2.5px solid %(b7)s;background:rgba(44,139,217,.14)}
 .list{margin-top:52px;max-width:888px;border-top:2px solid rgba(255,255,255,.22)}
 .kv{display:flex;justify-content:space-between;gap:24px;font-size:40px;padding:22px 0;border-bottom:2px solid rgba(255,255,255,.22)}.kv b{font-weight:700}
+.huge.mid{font-size:200px}.cards.tight{gap:18px;margin-top:28px}.card.two{grid-template-columns:1fr;padding:22px 36px;font-size:38px}.card.two span,.card.two small,.chip.small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card.two small{font-size:28px;font-weight:300;letter-spacing:0;color:%(dg)s}.chips.topics{max-height:424px;overflow:hidden}.big.two{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.chip.small{height:72px;line-height:43px;font-size:32px;padding:12px 26px;max-width:100%%}
+.list.tight{margin-top:36px}.tight .kv{align-items:center;line-height:1.2;padding:18px 0}.tight .kv b{white-space:nowrap}.tight .kv span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.tight.one .kv span{-webkit-line-clamp:1}
 .bg-ow .list,.bg-ow .kv,.bg-ww .list,.bg-ww .kv{border-color:rgba(9,31,44,.14)}
 .bars{margin-top:64px;display:flex;flex-direction:column;gap:30px;max-width:888px}
 .hbar{display:grid;grid-template-columns:330px 1fr 110px;align-items:center;gap:24px;font-size:34px}
