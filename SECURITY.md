@@ -32,8 +32,13 @@ What matters most here:
 ## If you shared a token by mistake
 
 Delete the message, sign out of all sessions from your Microsoft account's security page, and delete
-the `~/.mvp-activities` folder. A token already copied can keep working until it expires. Run the setup
-again to reconnect.
+the saved session:
+
+- without Docker: delete the `~/.mvp-activities` folder;
+- with Docker: run `docker compose --profile server down -v` in the plugin's folder, which deletes the
+  containers and their volumes. If only the browser runs in Docker, do both.
+
+A token already copied can keep working until it expires. Run the setup again to reconnect.
 
 ## What to expect
 
