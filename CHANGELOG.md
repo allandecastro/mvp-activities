@@ -4,6 +4,12 @@ Changes that users will notice, newest first. Versions before 0.13.0 are not lis
 
 ## Unreleased
 
+### Fixed
+
+- Wrapped for a year in progress: entries dated after today no longer count in the totals and slides.
+  The agent lists them, in case a date is wrong.
+- Wrapped: "today" follows the time zone you give, not the one of the computer.
+
 ## 0.13.0 - 2026-12-27
 
 ### New

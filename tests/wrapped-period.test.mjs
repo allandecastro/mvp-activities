@@ -13,18 +13,20 @@ const SCRIPT = fileURLToPath(new URL('../skills/ms-mvp-wrapped/scripts/build_car
 const twiceAMonth = (months) => months.flatMap((m) => ['10', '20'].map((d) => ({ title: `Post ${m}-${d}`, type: 'Blog', date: `${m}-${d}` })))
 const APR_TO_DEC = ['04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m) => `2026-${m}`)
 
-function build(from, to, today, activities, ...more) {
+function make(from, to, today, activities, more) {
   const dir = mkdtempSync(join(tmpdir(), 'mvp-wrapped-'))
   try {
     writeFileSync(join(dir, 'a.json'), JSON.stringify({ activities }))
-    const r = spawnSync('python3', [SCRIPT, join(dir, 'a.json'), '--from', from, '--to', to, '--today', today,
+    const r = spawnSync('python3', [SCRIPT, join(dir, 'a.json'), '--from', from, '--to', to, ...(today ? ['--today', today] : []),
       '--name', 'Jane Doe', '--html-only', '-o', join(dir, 'w.pdf'), ...more], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
-    return readFileSync(join(dir, 'w.html'), 'utf8').replace(/<style>[\s\S]*?<\/style>/, '')
+    return { html: readFileSync(join(dir, 'w.html'), 'utf8').replace(/<style>[\s\S]*?<\/style>/, ''), summary: JSON.parse(r.stdout) }
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
 }
+const build = (from, to, today, activities, ...more) => make(from, to, today, activities, more).html
+const summary = (from, to, today, activities, ...more) => make(from, to, today, activities, more).summary
 
 test('calendar year', () => {
   const html = build('2026-01-01', '2026-12-31', '2027-01-05', twiceAMonth(APR_TO_DEC))
@@ -58,6 +60,52 @@ test('a year in progress is averaged up to today', () => {
   const ended = build('2026-04-01', '2027-03-31', '2027-04-05', four)
   assert.match(ended, /About 3 a month/)
   assert.match(ended, /18 of 53 weeks/)
+})
+
+test('entries after today are left out of every slide, and listed', () => {
+  const may = [{ title: 'May post', type: 'Blog', date: '2026-05-31' }]
+  const args = ['2026-01-01', '2026-12-31', '2026-05-31']
+  const june = { title: 'June post', type: 'Blog', date: '2026-06-01' }
+  assert.equal(build(...args, [...may, june]), build(...args, may))
+  assert.deepEqual(summary(...args, [...may, june]).after_today, [{ date: '2026-06-01', title: 'June post' }])
+  assert.equal(summary(...args, may).after_today, undefined)
+})
+
+test('an entry after today does not hide its duplicate that counts', () => {
+  const talk = { title: 'My talk', type: 'Speaker/Presenter at Microsoft Event' }
+  const r = summary('2026-01-01', '2026-12-31', '2026-05-31',
+    [{ ...talk, date: '2026-05-31', editable: false }, { ...talk, date: '2026-06-01', editable: true }])
+  assert.equal(r.activities, 1)
+  assert.deepEqual(r.after_today, [{ date: '2026-06-01', title: 'My talk' }])
+})
+
+test('entries after today are listed even when nothing else is left', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mvp-wrapped-'))
+  try {
+    writeFileSync(join(dir, 'a.json'), JSON.stringify({ activities: [{ title: 'June post', type: 'Blog', date: '2026-06-01' }] }))
+    const r = spawnSync('python3', [SCRIPT, join(dir, 'a.json'), '--from', '2026-01-01', '--to', '2026-12-31', '--today', '2026-05-31',
+      '--name', 'Jane Doe', '--html-only', '-o', join(dir, 'w.pdf')], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.deepEqual(JSON.parse(r.stdout), { activities: 0, after_today: [{ date: '2026-06-01', title: 'June post' }] })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// These two zones are 26 hours apart: they are never on the same day.
+const EAST = 'Pacific/Kiritimati'
+const WEST = 'Etc/GMT+12'
+const hasZones = spawnSync('python3', ['-c', `from zoneinfo import ZoneInfo; ZoneInfo('${EAST}')`]).status === 0
+test('today is read in the time zone of the user', { skip: !hasZones && 'no time zone list in this Python' }, () => {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: EAST, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+  const acts = [{ title: 'Old', type: 'Blog', date: '2026-01-05' }, { title: 'New', type: 'Blog', date: day }]
+  assert.equal(summary('2026-01-01', '2099-12-31', null, acts, '--tz', EAST).activities, 2)
+  assert.equal(summary('2026-01-01', '2099-12-31', null, acts, '--tz', WEST).activities, 1)
+})
+
+test('an unknown time zone falls back to the one of the computer', () => {
+  const acts = [{ title: 'Old', type: 'Blog', date: '2026-01-05T12:00:00Z' }]
+  assert.equal(summary('2026-01-01', '2026-12-31', null, acts, '--tz', 'Nowhere/Land').activities, 1)
 })
 
 test('activity types are recognized whatever their capitals', () => {
