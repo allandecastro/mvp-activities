@@ -310,7 +310,7 @@ which is why it stays on the Docker network, or on `127.0.0.1` with the override
 
 - Node.js 18 or later.
 - Microsoft Edge, Google Chrome, Chromium or Brave, for the sign-in window.
-- Python 3 for the Wrapped carousel, the widgets and the metrics snapshot.
+- Python 3 for the Wrapped carousel, the widgets, the metrics snapshot and the activity review.
 
 ---
 
