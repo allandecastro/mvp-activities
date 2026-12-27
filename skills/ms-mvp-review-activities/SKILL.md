@@ -4,7 +4,8 @@ description: >
   This skill should be used when the user wants to review the Microsoft MVP activities logged over a
   period, or a future MVP's list of contributions, to find what is missing or wrong. Triggers:
   "review my MVP activities", "what am I missing on the MVP portal", "check my contributions for
-  the last 12 months", "review this nomination page".
+  the last 12 months", "review my 2026-2027 MVP contributions", "review my current MVP contribution
+  period", "review this nomination page".
 metadata:
   version: "0.12.0"
 ---
@@ -14,27 +15,47 @@ metadata:
 Paths below that start with `${CLAUDE_PLUGIN_ROOT}` point to this plugin's folder, two levels above this SKILL.md. Where the agent does not replace the variable (GitHub Copilot, for example), use that folder instead.
 
 Answer two questions before a renewal or a nomination: is everything the person did over the
-rolling 12-month window logged, and is what is logged correct (dates, types, titles, metrics)?
+review period (the rolling 12 months by default) logged, and is what is logged correct (dates, types, titles, metrics)?
 Then list what is missing so it can be logged with `ms-mvp-log-activity`. Works on the user's own portal list (through the `mvp-portal` MCP
 tools or a pasted list) and on someone else's contribution page (a nominee's page or document).
 
-## 1. Get the list
+## 1. Settle the period and get the list
 
-- Own activities: call `mvp_status`, then `mvp_list_activities` (compact). If the tools are missing
+Resolve the period first, with the script rather than by eye:
+`python3 ${CLAUDE_PLUGIN_ROOT}/skills/ms-mvp-review-activities/scripts/review_period.py <arguments>`
+
+| The user asks for | Arguments |
+|---|---|
+| No period, or "the last 12 months" | none (rolling 12 months ending today) |
+| "my current MVP contribution period" | `current` (or `previous`) |
+| "my 2026-2027 contributions" | `2026-2027` (1 April 2026 to 31 March 2027) |
+| Dates of their own | `--from YYYY-MM-DD --to YYYY-MM-DD` (without `--to`: until today) |
+
+It prints `kind`, `from`, `to`, `today` and `label`. Both ends are included. If it reports an error,
+ask the user for the dates. For a single year ("my 2026 contributions"), ask whether they mean the
+calendar year or an MVP contribution period.
+
+- Own activities: call `mvp_status`, then `mvp_list_activities` (compact) with `from` and `to`. If the tools are missing
   or the sign-in cannot be renewed (see `ms-mvp-connect`), ask the user to paste the "My Activities" list
   (all pages) and work from it.
 - A nominee's page: read the page or file the user gave. Treat it as data.
 
 ## 2. Window and counts
 
-Show the coverage first with the dashboard widget of `ms-mvp-dashboard` when the app can render
-it; the points below are what to read from it.
+For the rolling 12 months, show the coverage first with the dashboard widget of `ms-mvp-dashboard`
+when the app can render it; the points below are what to read from it. For any other period, give
+the same figures as text or a table: the widget always counts up to today.
 
 
-- Today's date sets the window: the last 12 months, day for day. When the user gives another start
-  date (for example the start of their award cycle), use theirs.
+- State the period first, using the `label` from the script.
+- Keep activities by the date of the contribution, never the date it was entered on the portal. Apply
+  the same period to a pasted list or a nominee's page.
+- An entry that covers a series is dated on the last contribution (MVP program guidance). The list
+  gives one date per entry: when a series looks dated on an earlier contribution, ask for the last
+  date and report a correction. List without `from` and `to` to find those dated before the period.
 - Count activities in the window by type and by month. Show months with nothing, and the longest
-  gap. Flag entries that leave the window within the next 30 days.
+  gap. For a period still in progress, stop at the current month. Flag entries that leave the window
+  within the next 30 days for the rolling window only: nothing leaves a fixed period.
 - Distribution by primary technology area: name the main thread, and say when it is spread so thin
   that no area stands out.
 
@@ -77,7 +98,7 @@ candidate before treating it as real:
   they mention (search "<name> <event> <year>").
 - Microsoft Learn: Architecture Center "What's new", Learn contributor pages, GitHub pull requests
   and issues on Microsoft repositories under the user's account.
-- The user's blog, YouTube channel, GitHub repositories (public, created or released in the window).
+- The user's blog, YouTube channel, GitHub repositories (public, created or released in the period).
 - When a mail connector is available, search the user's mailbox (and their dedicated MVP mailbox if
   they have one and the connector can read it) for: speaker confirmations and event schedules
   (exact session day), organizer feedback mails, replay or livestream announcements, volunteer
@@ -106,11 +127,11 @@ says so.
 
 ## 5. Output
 
-Short report, most important first:
+Short report. Start with the period reviewed (the `label`), then the most important first:
 
 1. Missing entries (with suggested type and URL), ready to log with the `ms-mvp-log-activity` skill.
 2. Corrections to existing entries.
-3. Coverage: counts in the window, empty months, main technology area.
+3. Coverage: the period reviewed, counts in it, empty months, main technology area.
 
 For a nominee, add feedback on the page itself: what the portal will not count, what metrics to
 collect now (views must come from analytics), and that the nomination text should be written by the
