@@ -4,6 +4,8 @@ Changes that users will notice, newest first. Versions before 0.13.0 are not lis
 
 ## Unreleased
 
+## 0.13.1 - 2026-12-27
+
 ### Fixed
 
 - Wrapped for a year in progress: entries dated after today no longer count in the totals and slides.

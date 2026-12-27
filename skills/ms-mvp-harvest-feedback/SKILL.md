@@ -6,7 +6,7 @@ description: >
   sessions with product teams. Triggers: "find my product feedback in my mailbox", "which feedback
   did I not log", "find my PGIs".
 metadata:
-  version: "0.13.0"
+  version: "0.13.1"
 ---
 
 # Harvest product feedback from the mailbox
