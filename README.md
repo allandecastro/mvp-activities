@@ -62,7 +62,7 @@ before it is sent.
 | **ms-mvp-update-profile** | Reviews your MVP profile (headline, biography, links) against what you do now |
 | **ms-mvp-wrapped** | Builds a "Wrapped" LinkedIn carousel (PDF) of your year from the activities you logged |
 | **ms-mvp-snapshot-metrics** | Records GitHub traffic, package downloads and view counts over time, so you have real numbers when logging |
-| **ms-mvp-dashboard** | Shows your activities by month, type and technology, with empty months and what leaves the window soon |
+| **ms-mvp-dashboard** | Shows your activities by month, type and technology, with empty months and what leaves the window soon. Rolling 12 months, an MVP contribution period or your own dates |
 | **ms-mvp-export-activities** | Exports your activities to CSV, JSON or Markdown |
 
 The skills also work without the portal connection: they then give you every field ready to paste

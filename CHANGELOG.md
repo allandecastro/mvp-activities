@@ -8,6 +8,9 @@ Changes that users will notice, newest first. Versions before 0.13.0 are not lis
 
 - Wrapped: optional slides to pick from: the year at a glance, talks with their event and month, guest
   appearances, a series with its topics, most read posts, and merged pull requests per project.
+- Dashboard for an MVP contribution period (1 April to 31 March), or for your own dates. A period in
+  progress is counted up to today. The rolling 12 months stay the default. Reviews of a fixed period
+  now show the dashboard too.
 
 ## 0.13.1 - 2026-12-27
 
