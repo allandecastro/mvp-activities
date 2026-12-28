@@ -15,13 +15,14 @@ const entry = (name, number, title, day, more = {}) => ({ number, title, user: {
 const pull = (name, number, title, day) => ({ ...entry(name, number, title, day), html_url: `https://github.com/${name}/pull/${number}`, pull_request: { merged_at: `${day}T10:00:00Z` } })
 const issue = (name, number, title, day, more) => ({ ...entry(name, number, title, day, more), html_url: `https://github.com/${name}/issues/${number}` })
 
-async function run({ repos = {}, releases = {}, pulls = [], issues = [], portal, args = ['--user', 'jane'], token } = {}) {
+async function run({ repos = {}, releases = {}, pulls = [], issues = [], portal, args = ['--user', 'jane'], token, fail } = {}) {
   const calls = []
   const server = createServer((req, res) => {
     const url = new URL(req.url, 'http://x'), q = url.searchParams.get('q')
     calls.push({ path: url.pathname, q })
     const page = Number(url.searchParams.get('page')), part = (list) => list.slice((page - 1) * 100, page * 100)
     const send = (body) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)) }
+    if (fail?.[0] === url.pathname) { res.writeHead(fail[1]); return res.end('{}') }
     if (url.pathname === '/user') return send({ login: 'jane' })
     if (q) { const all = q.includes('is:pr') ? pulls : issues; return send({ total_count: all.length, incomplete_results: false, items: part(all) }) }
     const [, kind, a, b] = url.pathname.split('/')
@@ -31,12 +32,12 @@ async function run({ repos = {}, releases = {}, pulls = [], issues = [], portal,
   const dir = mkdtempSync(join(tmpdir(), 'mvp-'))
   const more = []
   if (portal !== undefined) { writeFileSync(join(dir, 'p.json'), typeof portal === 'string' ? portal : JSON.stringify(portal)); more.push('--portal', join(dir, 'p.json')) }
-  const env = { ...process.env, TZ: 'Europe/Paris', PYTHONIOENCODING: 'utf-8', GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, NO_PROXY: '127.0.0.1' }
+  const env = { ...process.env, TZ: 'Europe/Paris', PYTHONIOENCODING: 'ascii', GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, NO_PROXY: '127.0.0.1' }
   for (const k of ['GITHUB_TOKEN', 'GH_TOKEN']) delete env[k]
   if (token) env.GITHUB_TOKEN = token
   const child = spawn('python3', [SCRIPT, '--from', '2026-01-01', '--to', '2026-12-31', ...args, ...more], { env })
   let out = '', error = ''
-  child.stdout.on('data', (d) => { out += d })
+  child.stdout.setEncoding('utf8').on('data', (d) => { out += d })
   child.stderr.on('data', (d) => { error += d })
   const status = await new Promise((ok) => child.on('close', ok))
   await new Promise((ok) => server.close(ok))
@@ -109,4 +110,17 @@ test('a file that is not a full export is refused', async () => {
   assert.match((await run({ portal: { rows: [] } })).error, /not a portal export/)
   assert.match((await run({ portal: [{ title: 'x', date: '2026-01-01' }] })).error, /details=true/)
   assert.equal((await run({ portal: [] })).status, 0)
+})
+
+test('titles with any character, on a console that does not take them', async () => {
+  const { data } = await run({ repos: { jane: [repo('jane/tool', '2026-03-02', { description: 'Café — 🚀' })] } })
+  assert.equal(data.items[0].topic, 'tool: Café — 🚀')
+})
+
+test('an error on one repository or an unknown name stops the script', async () => {
+  const repos = { jane: [repo('jane/one', '2026-03-02'), repo('jane/two', '2026-03-02')] }
+  const broken = await run({ repos, fail: ['/repos/jane/two/releases', 500] })
+  assert.notEqual(broken.status, 0)
+  assert.match(broken.error, /HTTP 500/)
+  assert.match((await run({ repos, fail: ['/users/jane/repos', 404] })).error, /does not know this name/)
 })
