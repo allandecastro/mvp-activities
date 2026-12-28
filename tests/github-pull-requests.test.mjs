@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
+import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 
 const SCRIPT = fileURLToPath(new URL('../skills/ms-mvp-wrapped/scripts/github_pull_requests.py', import.meta.url))
@@ -13,7 +14,7 @@ async function run(pulls, args = [], { token, answer, period = ['2026-01-01', '2
   const server = createServer((req, res) => {
     const url = new URL(req.url, 'http://x')
     calls.push({ path: url.pathname, q: url.searchParams.get('q'), auth: req.headers.authorization })
-    const send = (status, body, headers = {}) => { res.writeHead(status, { 'content-type': 'application/json', ...headers }); res.end(JSON.stringify(body)) }
+    const send = (status, body, headers = {}) => { const zip = /gzip/.test(req.headers['accept-encoding']); res.writeHead(status, { 'content-type': 'application/json', ...(zip && { 'content-encoding': 'gzip' }), ...headers }); res.end(zip ? gzipSync(JSON.stringify(body)) : JSON.stringify(body)) }
     const special = answer?.(calls.length, url)
     if (special === 'cut') { res.writeHead(200, { 'content-length': 5000 }); res.write('{"total_count": 1'); return setTimeout(() => res.destroy(), 20) }
     if (special) return send(...special)
