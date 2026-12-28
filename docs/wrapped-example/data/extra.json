@@ -1,0 +1,101 @@
+{
+  "glance": [
+    {
+      "label": "Talks",
+      "value": 9
+    },
+    {
+      "label": "Blog posts",
+      "value": 9
+    },
+    {
+      "label": "Product feedback",
+      "value": 9
+    },
+    {
+      "label": "Webinars",
+      "value": 6
+    },
+    {
+      "label": "Open source projects",
+      "value": 6
+    }
+  ],
+  "talk_months": true,
+  "series": [
+    {
+      "label": "episodes of Low-code after lunch",
+      "value": 6,
+      "topics": [
+        "Environments",
+        "Security roles",
+        "Error handling",
+        "First agent",
+        "Testing agents",
+        "Accessibility"
+      ]
+    }
+  ],
+  "posts": {
+    "views": 18400,
+    "top": [
+      {
+        "title": "Five Dataverse security mistakes, and how to spot them",
+        "views": 5200
+      },
+      {
+        "title": "When an agent should ask, and when it should act",
+        "views": 4100
+      },
+      {
+        "title": "Test your flows before your users do",
+        "views": 2900
+      }
+    ]
+  },
+  "pull_requests": [
+    {
+      "project": "contoso-toolkit",
+      "merged": 14
+    },
+    {
+      "project": "fabrikam-samples",
+      "merged": 9
+    },
+    {
+      "project": "northwind-docs",
+      "merged": 5
+    }
+  ],
+  "pull_requests_own": 86,
+  "travel": {
+    "home": {
+      "city": "Lyon",
+      "country": "FR"
+    },
+    "unit": "km",
+    "trips": [
+      {
+        "city": "Lisbon",
+        "country": "PT"
+      },
+      {
+        "city": "Berlin",
+        "country": "DE"
+      },
+      {
+        "city": "Copenhagen",
+        "country": "DK"
+      },
+      {
+        "city": "Milan",
+        "country": "IT"
+      },
+      {
+        "city": "Chicago",
+        "country": "US",
+        "region": "Illinois"
+      }
+    ]
+  }
+}

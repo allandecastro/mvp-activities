@@ -79,14 +79,19 @@ comes from the portal or from you: the skill never estimates a number.
 <p align="center">
   <img src="docs/wrapped-example/01-cover.png" width="30%" alt="Cover">
   <img src="docs/wrapped-example/02-contributions.png" width="30%" alt="Contributions">
-  <img src="docs/wrapped-example/03-weeks.png" width="30%" alt="The year, week by week">
+  <img src="docs/wrapped-example/04-weeks.png" width="30%" alt="The year, week by week">
 </p>
 <p align="center">
-  <img src="docs/wrapped-example/04-talks.png" width="30%" alt="Talks">
-  <img src="docs/wrapped-example/06-open-source.png" width="30%" alt="Open source projects">
-  <img src="docs/wrapped-example/09-profile.png" width="30%" alt="This year, I was">
+  <img src="docs/wrapped-example/05-talks.png" width="30%" alt="Talks">
+  <img src="docs/wrapped-example/06-travel.png" width="30%" alt="Distance traveled">
+  <img src="docs/wrapped-example/07-map.png" width="30%" alt="Map of the trips">
 </p>
-<p align="center"><sub>Allan De Castro's 2026, 6 of 11 slides, without the MVP logo. <a href="docs/wrapped-example/mvp-wrapped-2026-example.pdf">See the full carousel (PDF)</a></sub></p>
+<p align="center">
+  <img src="docs/wrapped-example/11-open-source.png" width="30%" alt="Open source projects">
+  <img src="docs/wrapped-example/12-pull-requests.png" width="30%" alt="Merged pull requests">
+  <img src="docs/wrapped-example/17-profile.png" width="30%" alt="This year, I was">
+</p>
+<p align="center"><sub>The 2026 of Jane Doe, who does not exist: 9 of 19 slides, with <a href="docs/wrapped-example/data">invented data</a> and without the MVP logo. <a href="docs/wrapped-example/mvp-wrapped-2026-example.pdf">See the full carousel (PDF)</a></sub></p>
 
 ### Make yours
 
