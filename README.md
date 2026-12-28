@@ -54,7 +54,7 @@ before it is sent.
 | Skill | What it does |
 |---|---|
 | **ms-mvp-connect** | Connects to the portal: a browser window opens, you sign in yourself, and the session is then renewed silently |
-| **ms-mvp-log-activity** | Turns a link (post, session, repo, Learn article, feedback thread) into a complete portal entry, checks for duplicates, shows it, and sends it only after your OK |
+| **ms-mvp-log-activity** | Turns a link (post, session, GitHub repository, release, pull request or issue, Learn article, feedback thread) into a complete portal entry, checks for duplicates, shows it, and sends it only after your OK |
 | **ms-mvp-review-activities** | Reviews your activities over the rolling 12 months, an MVP contribution period (1 April to 31 March) or your own dates: what is missing, wrong dates or types, duplicates, dead links. Compares the portal with your public GitHub: repositories, releases, merged pull requests, issues. Also works on a future MVP's contribution list |
 | **ms-mvp-harvest-feedback** | Finds the product feedback you gave Microsoft by email (NDA threads, PGIs, feedback sessions) that you never logged, grouped by topic and compared with the portal |
 | **ms-mvp-find-urls** | Finds the best public link for an activity and confirms its exact title and date |

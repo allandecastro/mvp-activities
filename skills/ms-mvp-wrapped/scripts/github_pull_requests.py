@@ -32,7 +32,10 @@ def find_token():
     return None, 'public'
 
 
-def get(path, token):
+UNKNOWN = 'GitHub does not know this name, or does not show it in its search: check --user and --own.'
+
+
+def get(path, token, unknown=UNKNOWN):
     headers = {'User-Agent': 'mvp-activities', 'Accept': 'application/vnd.github+json', 'Accept-Encoding': 'gzip'}  # ten times less to download
     if token:
         headers['Authorization'] = 'Bearer ' + token
@@ -56,7 +59,9 @@ def get(path, token):
             if err.code == 401:
                 sys.exit('GitHub refused the token: sign in again with "gh auth login", or check GITHUB_TOKEN.')
             if err.code in (404, 422):
-                sys.exit('GitHub does not know this name, or does not show it in its search: check --user and --own.')
+                if unknown is None:  # the caller can do without it
+                    return None
+                sys.exit(unknown)
             if err.code in (403, 429):
                 sys.exit('GitHub refuses more calls for now: try again later, or sign in with "gh auth login" for a higher limit.')
             sys.exit('GitHub answered with an error (HTTP %d).' % err.code)
