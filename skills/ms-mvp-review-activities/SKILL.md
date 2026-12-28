@@ -57,7 +57,8 @@ the table above.
 
 Show the coverage first with the dashboard widget of `ms-mvp-dashboard` when the app can render it;
 the points below are what to read from it. For any period other than the rolling 12 months, pass the
-script's `from`, `to` and `today` to the widget as `windowStart`, `windowEnd` and `today`.
+script's `from`, `to` and `today` to the widget as `windowStart`, `windowEnd` and `today`. With
+only a start date (no `--to`), leave `windowEnd` out: the window then runs to today and stays open.
 
 - State the period first, using the `label` from the script.
 - For the counts, keep the activities dated from `from` to `to`, both included, by the date of the
