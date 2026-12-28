@@ -27,6 +27,8 @@ Exit codes: 0 ok, 2 bad input, 3 no browser found (the HTML is written next to O
 """
 import argparse, base64, collections, datetime, glob, html, json, os, re, shutil, subprocess, sys, tempfile
 
+import travel_map
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(HERE, '..', 'fonts')
 
@@ -44,6 +46,8 @@ L = {
                tech_sub='of my contributions', busiest='Busiest month', months='J F M A M J J A S O N D',
                glance='What I did', glance_sub='{y} at a glance', series_sub='On topics like', guest=('guest appearance', 'guest appearances'),
                posts='Most read posts', views='views on my posts', prs=('merged pull request', 'merged pull requests'), others='Other projects',
+               travel='On the road', travel_unit=dict(km='kilometers to meet the community', mi='miles to meet the community'), travel_line='As the crow flies, there and back.',
+               trips=('trip', 'trips'), cities=('city', 'cities'), countries=('country', 'countries'), earth='That is {x} times around the Earth.', travel_map='From {home}', travel_near='Closer to home',
                highlights='Highlights', numbers='In numbers', archetype='This year, I was', thanks='Thank you',
                thanks_sub='To everyone who came, read, tried and pushed back.', next='See you in {y}',
                arch=dict(talks=('The Speaker', '{n} of my {t} contributions were talks.'),
@@ -63,6 +67,8 @@ L = {
                tech_sub='de mes contributions', busiest='Le mois le plus chargé', months='J F M A M J J A S O N D',
                glance='Ce que j’ai fait', glance_sub='{y} en un coup d’œil', series_sub='Au programme, entre autres', guest=('participation en tant qu’invité', 'participations en tant qu’invité'),
                posts='Mes articles les plus lus', views='vues sur mes articles', prs=('pull request fusionnée', 'pull requests fusionnées'), others='Autres projets',
+               travel='Sur la route', travel_unit=dict(km='kilomètres pour rencontrer la communauté', mi='miles pour rencontrer la communauté'), travel_line='À vol d’oiseau, aller-retour.',
+               trips=('déplacement', 'déplacements'), cities=('ville', 'villes'), countries=('pays', 'pays'), earth='Soit {x} fois le tour de la Terre.', travel_map='Depuis {home}', travel_near='Plus près de chez moi',
                highlights='Les temps forts', numbers='En chiffres', archetype='Cette année, j’étais', thanks='Merci',
                thanks_sub='À toutes celles et ceux qui sont venus, ont lu, testé et challengé.', next='Rendez-vous en {y}',
                arch=dict(talks=('Le Speaker', '{n} de mes {t} contributions étaient des talks.'),
@@ -359,6 +365,26 @@ def slides_for(acts, a, extra, logos):
         S.append(('b13', 'stars', '<div class="huge">%d</div><div class="big">%s</div>%s' % (
             len(g['talks']), e(lang['talk'] if len(g['talks']) == 1 else lang['talks']),
             '<div class="sub">%s</div>%s' % (e(lang['talks_sub']), where) if events else '')))
+    travel = travel_map.read_travel(extra['travel']) if extra.get('travel') else None
+    if travel:
+        counts = ' · '.join('%d %s' % (n, lang[k][n > 1]) for n, k in (
+            (travel['trips'], 'trips'), (len(travel['places']), 'cities'), (travel['countries'], 'countries')))
+        line = lang['travel_line']
+        if travel['earth'] >= 1.1:
+            x = '%.1f' % travel['earth']
+            line += ' ' + lang['earth'].format(x=x.replace('.', ',') if a.lang == 'fr' else x)
+        rows = ''.join('<div class="kv"><span>%s</span><b>%s %s</b></div>' % (
+            e(p['name']), number(travel_map.rounded(p['far']), a.lang), travel['unit']) for p in travel['places'][:4])
+        S.append(('b', 'none', '<div class="label lb2">%s</div><div class="huge far">%s</div><div class="big">%s</div><div class="sub w">%s</div><div class="list tight one">%s</div>' % (
+            e(lang['travel']), number(travel_map.rounded(travel['total']), a.lang), e(lang['travel_unit'][travel['unit']]), e(line), rows)))
+        start = lang['travel_map'].format(home=travel['home']['name'])
+        near = travel_map.close_up(travel)
+        picture, a.unnamed = travel_map.draw(travel, C, start, counts, lambda n: number(n, a.lang), near['places'] if near else ())
+        S.append(('bb', picture, ''))
+        if near:
+            picture, more = travel_map.draw(near, C, lang['travel_near'], start, lambda n: number(n, a.lang))
+            a.unnamed += more
+            S.append(('bb', picture, ''))
     guest = extra.get('appearances', [])
     if guest:
         rows = ''.join('<div class="card two"><span>%s</span><small>%s</small></div>' % (e(x['title']), e(x.get('detail'))) for x in guest[:4])
@@ -529,7 +555,7 @@ body{font-family:Selawik,"Segoe UI",sans-serif;color:#fff}
 .chip{font-size:36px;font-weight:700;padding:14px 30px;border-radius:999px;border:2.5px solid %(b7)s;background:rgba(44,139,217,.14)}
 .list{margin-top:52px;max-width:888px;border-top:2px solid rgba(255,255,255,.22)}
 .kv{display:flex;justify-content:space-between;gap:24px;font-size:40px;padding:22px 0;border-bottom:2px solid rgba(255,255,255,.22)}.kv b{font-weight:700}
-.huge.mid{font-size:200px}.cards.tight{gap:18px;margin-top:28px}.card.two{grid-template-columns:1fr;padding:22px 36px;font-size:38px}.card.two span,.card.two small,.chip.small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.huge.mid{font-size:200px}.huge.far{font-size:230px}.cards.tight{gap:18px;margin-top:28px}.card.two{grid-template-columns:1fr;padding:22px 36px;font-size:38px}.card.two span,.card.two small,.chip.small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card.two small{font-size:28px;font-weight:300;letter-spacing:0;color:%(dg)s}.chips.topics{max-height:424px;overflow:hidden}.big.two{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.chip.small{height:72px;line-height:43px;font-size:32px;padding:12px 26px;max-width:100%%}
 .list.tight{margin-top:36px}.tight .kv{align-items:center;line-height:1.2;padding:18px 0}.tight .kv b{white-space:nowrap}.tight .kv span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.tight.one .kv span{-webkit-line-clamp:1}
 .bg-ow .list,.bg-ow .kv,.bg-ww .list,.bg-ww .kv{border-color:rgba(9,31,44,.14)}
@@ -576,7 +602,7 @@ def render(S, a, fonts, credit=True):
         foot = '<span class="repo">%s <b>%s</b></span>' % (e(LANG_CREDIT[a.lang]), e(REPO)) if credit else ''
         pages.append('<section class="slide bg-%s %s">%s<div class="top"><span>%s</span></div>'
                      '<div class="body">%s</div><div class="bottom%s">%s<span class="pg">%d / %d %s</span></div></section>' % (
-                         bg, kind, deco(dk, line) if dk != 'none' else '', e(top), body, ' split' if foot else '', foot,
+                         bg, kind, '' if dk == 'none' else dk if dk.startswith('<svg') else deco(dk, line), e(top), body, ' split' if foot else '', foot,
                          i + 1, len(S), right))
     css = CSS % dict(C, **fonts)
     return '<!doctype html><html lang="%s"><head><meta charset="utf-8"><title>MVP Wrapped</title><style>%s</style></head><body>%s</body></html>' % (
@@ -701,6 +727,8 @@ def main():
     summary = {'activities': len(acts), 'slides': len(S), 'logo': bool(logos), 'html': html_path}
     if planned:
         summary['after_today'] = planned
+    if getattr(a, 'unnamed', None):
+        summary['map_cities_without_name'] = a.unnamed
     if a.brand_kit and not logos:
         summary['warning'] = 'No logo PNG found in the brand kit (expected Digital/Logo/PNG */*_logo_full_color_on_blue_13.png).'
     if a.html_only:
