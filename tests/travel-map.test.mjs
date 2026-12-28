@@ -93,7 +93,7 @@ test('many cities close to home and a far one: a second map zooms in, and no nam
 })
 
 test('two cities next to each other stay two cities, one visited twice stays one', () => {
-  const a = city('Fabrikam', 'FR', { lat: 45.76, lon: 4.84 }), b = city('Adatum', 'FR', { lat: 45.77, lon: 4.88 })
+  const a = city('Fabrikam', 'FR', { lat: 45.76, lon: 4.84 }), b = city('Adatum', 'FR', { lat: 45.77, lon: 4.81 })
   const { html, maps } = run({ home: PARIS, trips: [a, b, a] })
   assert.match(html, /3 trips · 2 cities · 1 country/)
   assert.deepEqual(names(maps[0]).sort(), ['Adatum', 'Fabrikam', 'Paris'])
