@@ -375,10 +375,11 @@ def slides_for(acts, a, extra, logos):
             number(count_of(x['value'], 'The value of "%s"' % x['label']), a.lang), e(x['label']),
             '<div class="sub">%s</div><div class="chips topics">%s</div>' % (e(lang['series_sub']), chips) if chips else '')))
     posts = extra.get('posts') or {}
+    views = count_of(posts['views'], 'The total views') if 'views' in posts else None
     top_posts = sorted(((count_of(x['views'], 'The views of "%s"' % x['title']), x['title']) for x in posts.get('top', [])), key=lambda x: -x[0])[:5]
     if top_posts:
         rows = ''.join('<div class="kv"><span>%s</span><b>%s</b></div>' % (e(t), number(n, a.lang)) for n, t in top_posts)
-        total = '<div class="title blue">%s</div><div class="sub">%s</div>' % (number(count_of(posts['views'], 'The total views'), a.lang), e(lang['views'])) if 'views' in posts else ''
+        total = '<div class="title blue">%s</div><div class="sub">%s</div>' % (number(views, a.lang), e(lang['views'])) if views is not None else ''
         S.append(('ow', 'none', '<div class="label">%s</div>%s<div class="list tight">%s</div>' % (e(lang['posts']), total, rows)))
     if g['oss']:
         def short_name(t):  # the project name before its tagline: "Vela: framework..." -> "Vela"
