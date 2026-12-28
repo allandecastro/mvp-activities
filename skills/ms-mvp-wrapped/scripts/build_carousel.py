@@ -61,7 +61,7 @@ L = {
                content='contenus publiés', oss='projets open source', feedback='sessions et échanges de feedback produit',
                feedback_sub='Les détails restent sous NDA.', community='rôles dans la communauté', tech='Techno n°1',
                tech_sub='de mes contributions', busiest='Le mois le plus chargé', months='J F M A M J J A S O N D',
-               glance='Ce que j’ai fait', glance_sub='{y} en un coup d’œil', series_sub='Au programme, entre autres', guest=('apparition en invité', 'apparitions en invité'),
+               glance='Ce que j’ai fait', glance_sub='{y} en un coup d’œil', series_sub='Au programme, entre autres', guest=('participation en tant qu’invité', 'participations en tant qu’invité'),
                posts='Mes articles les plus lus', views='vues sur mes articles', prs=('pull request fusionnée', 'pull requests fusionnées'), others='Autres projets',
                highlights='Les temps forts', numbers='En chiffres', archetype='Cette année, j’étais', thanks='Merci',
                thanks_sub='À toutes celles et ceux qui sont venus, ont lu, testé et challengé.', next='Rendez-vous en {y}',
@@ -378,7 +378,7 @@ def slides_for(acts, a, extra, logos):
     top_posts = sorted(((count_of(x['views'], 'The views of "%s"' % x['title']), x['title']) for x in posts.get('top', [])), key=lambda x: -x[0])[:5]
     if top_posts:
         rows = ''.join('<div class="kv"><span>%s</span><b>%s</b></div>' % (e(t), number(n, a.lang)) for n, t in top_posts)
-        total = '<div class="title blue">%s</div><div class="sub">%s</div>' % (number(count_of(posts['views'], 'The total views'), a.lang), e(lang['views'])) if posts.get('views') else ''
+        total = '<div class="title blue">%s</div><div class="sub">%s</div>' % (number(count_of(posts['views'], 'The total views'), a.lang), e(lang['views'])) if 'views' in posts else ''
         S.append(('ow', 'none', '<div class="label">%s</div>%s<div class="list tight">%s</div>' % (e(lang['posts']), total, rows)))
     if g['oss']:
         def short_name(t):  # the project name before its tagline: "Vela: framework..." -> "Vela"

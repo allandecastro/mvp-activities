@@ -104,6 +104,9 @@ test('figures that are not whole numbers are refused', () => {
     assert.notEqual(r.status, 0, String(views))
     assert.match(r.error, /must be a whole number/)
   }
+  const top = [{ title: 'Post', views: 5 }]
+  for (const views of ['', '5200', false, null]) assert.match(run(POST, { posts: { views, top } }).error, /total views must be a whole number/, String(views))
+  assert.match(run(POST, { posts: { views: 0, top } }).html, />0<\/div><div class="sub">views on my posts/)
   assert.match(run(POST, { pull_requests: [{ project: 'Project', merged: '7' }] }).error, /must be a whole number/)
 })
 
