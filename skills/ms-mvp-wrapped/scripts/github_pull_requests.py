@@ -60,10 +60,10 @@ def get(path, token):
             sys.exit('GitHub could not be reached (%s).' % getattr(err, 'reason', err))
 
 
-def merged(user, frm, to, token):
-    """Every pull request merged between two days, as {address: repository}. A long list is cut in two periods."""
+def search(query, field, frm, to, token):
+    """Every result of a search between two days, as GitHub gives them. A long list is cut in two periods."""
     def page(n):
-        q = 'author:%s is:pr is:public is:merged merged:%s..%s' % (user, frm, to)
+        q = '%s %s:%s..%s' % (query, field, frm, to)
         r = get('/search/issues?' + urllib.parse.urlencode({'q': q, 'per_page': PAGE, 'page': n, 'sort': 'created', 'order': 'asc'}), token)
         if r.get('incomplete_results'):
             sys.exit('GitHub gave an incomplete list. Try again in a moment.')
@@ -73,18 +73,19 @@ def merged(user, frm, to, token):
     total = first['total_count']
     if total > MOST:
         if frm == to:
-            sys.exit('More than %d pull requests merged on %s: GitHub does not give them all.' % (MOST, frm))
+            sys.exit('More than %d results %s on %s: GitHub does not give them all.' % (MOST, field, frm))
         half = frm + (to - frm) // 2
-        found = merged(user, frm, half, token)
-        found.update(merged(user, half + datetime.timedelta(days=1), to, token))
-        return found
+        return search(query, field, frm, half, token) + search(query, field, half + datetime.timedelta(days=1), to, token)
     items = first['items']
     for n in range(2, (total + PAGE - 1) // PAGE + 1):
         items += page(n)['items']
-    found = {x['html_url']: '/'.join(x['repository_url'].split('/')[-2:]) for x in items}
-    if len(found) != total:
-        sys.exit('GitHub announced %d pull requests and gave %d. Try again in a moment.' % (total, len(found)))
-    return found
+    if len({x['html_url'] for x in items}) != total:
+        sys.exit('GitHub announced %d results and gave %d. Try again in a moment.' % (total, len(items)))
+    return items
+
+
+def repository_of(item):
+    return '/'.join(item['repository_url'].split('/')[-2:])
 
 
 def day(s):
@@ -115,7 +116,7 @@ def main():
     if not a.user and not token:
         sys.exit('No GitHub account found: give --user, or sign in with "gh auth login".')
     user = a.user or get('/user', token)['login']
-    counts = collections.Counter(merged(user, a.frm, a.to, token).values())
+    counts = collections.Counter(repository_of(x) for x in search('author:%s is:pr is:public is:merged' % user, 'merged', a.frm, a.to, token))
     mine = {n.lower() for n in [user] + a.own}
     names = collections.Counter(r.split('/')[1].lower() for r in counts)
 
