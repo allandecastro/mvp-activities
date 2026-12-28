@@ -17,7 +17,8 @@ function run(activities, extra = {}, ...more) {
     const r = spawnSync('python3', [SCRIPT, join(dir, 'a.json'), '--from', '2026-01-01', '--to', '2026-12-31', '--today', '2027-01-05',
       '--name', 'Jane Doe', '--extra', join(dir, 'x.json'), '--html-only', '-o', join(dir, 'w.pdf'), ...more], { encoding: 'utf8' })
     if (r.status) return { status: r.status, error: r.stderr }
-    return { status: 0, html: readFileSync(join(dir, 'w.html'), 'utf8').replace(/<style>[\s\S]*?<\/style>/, '') }
+    const page = readFileSync(join(dir, 'w.html'), 'utf8')
+    return { status: 0, css: page.match(/<style>[\s\S]*?<\/style>/)[0], html: page.replace(/<style>[\s\S]*?<\/style>/, '') }
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -121,7 +122,14 @@ test('no optional slide unless its key is given', () => {
 
 test('the bars of the busiest month are proportional to the counts', () => {
   const posts = [1, 2, 3, 4, 5].map((n) => ({ title: `Post ${n}`, date: `2026-06-1${n}`, type: 'Blog' }))
-  const { html } = run([...posts, ...POST])
+  const { html, css } = run([...posts, ...POST])
   const bars = [...html.matchAll(/<b>(\d*)<\/b><i style="--h:([\d.]+)">/g)].filter((m) => m[1]).map((m) => [m[1], Number(m[2])])
   assert.deepEqual(bars, [['1', 0.2], ['5', 1]])
+  // The figure, the letter and the two gaps (12 px, or 8 px in the small chart) come out of the height first, and the bar never shrinks.
+  const px = (rule, name) => Number(css.match(new RegExp(`(?:^|[\\n}])${rule.replaceAll('.', '\\.')}\\{[^}]*${name}:(\\d+)px`))[1])
+  assert.match(css, /\n\.col i\{flex:none;/)
+  for (const [chart, gap] of [['', 12], ['.mini ', 8]]) {
+    const taken = px(`${chart}.col b`, 'line-height') + px(`${chart}.col span`, 'line-height') + 2 * gap
+    assert.ok(css.includes(`${chart}.col i{`) && css.includes(`height:calc((100% - ${taken}px)*var(--h))`), `${chart}.col`)
+  }
 })
