@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.13.1-0078D4?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/version-0.14.0-0078D4?style=for-the-badge" alt="Version">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2EA043?style=for-the-badge" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/community-not%20affiliated%20with%20Microsoft-6E7781?style=for-the-badge" alt="Community project">
 </p>
@@ -122,7 +122,7 @@ You can add these optional slides. The agent offers them, and none is added unle
 | Guest appearances: podcasts, panels, videos | `appearances` |
 | A webinar or podcast series, with its topics | `series` |
 | Your most read posts, with their views | `posts` |
-| Your trips: the distance travelled, and a map from your home city | `travel` |
+| Your trips: the distance traveled, and a map from your home city | `travel` |
 | Your merged pull requests, per project | `pull_requests` |
 
 The distances of the trips are straight lines between city centers. The borders and the list of cities come

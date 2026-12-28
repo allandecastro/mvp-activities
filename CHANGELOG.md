@@ -4,16 +4,21 @@ Changes that users will notice, newest first. Versions before 0.13.0 are not lis
 
 ## Unreleased
 
+## 0.14.0 - 2026-12-28
+
 ### New
 
 - Wrapped: optional slides to pick from: the year at a glance, talks with their event and month, guest
   appearances, a series with its topics, most read posts, and merged pull requests per project.
-- Wrapped: your trips of the year, with the distance travelled and a map centred on your home city.
+  Contributed by [@sympmarc](https://github.com/sympmarc) in
+  [#8](https://github.com/allandecastro/mvp-activities/pull/8).
+- Wrapped: your trips of the year, with the distance traveled and a map centered on your home city.
   The agent proposes the cities from your events and you confirm them. Inspired by the "Speaking
   Wrapped" of Lindsay Shelton.
 - Dashboard for an MVP contribution period (1 April to 31 March), or for your own dates. A period in
   progress is counted up to today. The rolling 12 months stay the default. Reviews of a fixed period
-  now show the dashboard too.
+  now show the dashboard too. Contributed by [@sympmarc](https://github.com/sympmarc) in
+  [#7](https://github.com/allandecastro/mvp-activities/pull/7).
 
 ### Fixed
 

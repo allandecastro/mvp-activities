@@ -5,7 +5,7 @@ description: >
   LinkedIn: a carousel (PDF document post) built from the activities logged on the MVP portal.
   Triggers: "make my MVP Wrapped", "LinkedIn carousel of my MVP year", "year in review carousel".
 metadata:
-  version: "0.13.1"
+  version: "0.14.0"
 ---
 
 # MVP Wrapped carousel
@@ -132,7 +132,7 @@ Add only the keys of the slides the user picked. Without them, the carousel does
   and by merge date, and show the list to the user before building:
   `https://github.com/search?type=pullrequests&q=author:USER+is:pr+is:public+is:merged+merged:2026-01-01..2026-12-31`.
   Ask whether to count the pull requests to their own repositories (`-user:USER` leaves them out).
-- `travel`: two slides, the distance travelled and a map centred on the user's home city. The portal has
+- `travel`: two slides, the distance traveled and a map centered on the user's home city. The portal has
   no city, so propose the list yourself from the events (in-person ones, in the period, up to today),
   then show it to the user as a table of trips, cities and countries, and **wait for their yes before
   building**: they know which events were online, and which ones they made in the same journey.
