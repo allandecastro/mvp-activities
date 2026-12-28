@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -84,6 +84,40 @@ test('pull requests: the total of their own projects is a line of its own', () =
   assert.doesNotMatch(run(POST, { ...extra, pull_requests_own: 0 }).html, /own projects/)
   assert.match(run(POST, { ...extra, pull_requests_own: '1036' }).error, /must be a whole number/)
   assert.match(run(POST, { pull_requests_own: 5 }).error, /list your own projects/)
+})
+
+test('open source: more than six projects, five are named and the others are counted', () => {
+  const oss = (n) => Array.from({ length: n }, (_, i) => ({ title: `Tool${i}: something`, date: `2026-0${i + 1}-10`, type: 'Open Source/Project/Sample code/Tools' }))
+  const rows = (html) => [...html.split('<section').find((s) => s.includes('open source projects</div>')).matchAll(/class="kv"><span>(.*?)</g)].map((m) => m[1])
+  assert.equal(rows(run(oss(6)).html).length, 6)
+  const seven = rows(run(oss(7)).html)
+  assert.equal(seven.length, 6)
+  assert.equal(seven[5], 'And 2 other projects')
+  assert.match(run(oss(9), {}, '--lang', 'fr').html, /Et 4 autres projets/)
+})
+
+test('a big number with a comma keeps the text below away from it', () => {
+  const prs = (merged) => ({ pull_requests: [{ project: 'Project', merged }] })
+  const { html, css } = run(POST, prs(1036))
+  assert.match(html, /<div class="huge comma">1,036<\/div>/)
+  assert.match(css, /\.huge\.comma\+\.big\{margin-top:48px\}/)
+  assert.match(run(POST, prs(999)).html, /<div class="huge">999</)
+  assert.match(run(POST, prs(1036), '--lang', 'fr').html, /<div class="huge">1\u202f036</) // a space, nothing hangs
+})
+
+test('cover: with a logo, the line under the name stops before it', () => {
+  const kit = mkdtempSync(join(tmpdir(), 'mvp-kit-'))
+  try {
+    const logos = join(kit, 'Logo', 'PNG')
+    mkdirSync(logos, { recursive: true })
+    writeFileSync(join(logos, 'x_logo_full_color_on_blue_13.png'), 'stand-in')
+    const cover = (...more) => run(POST, {}, '--category', 'Power Apps & Customer Experience', ...more)
+    assert.match(cover('--brand-kit', kit).html, /class="who withlogo"/)
+    assert.match(cover('--brand-kit', kit).css, /\.who\.withlogo\.withphoto span\{max-width:360px\}/)
+    assert.match(cover().html, /class="who"/)
+  } finally {
+    rmSync(kit, { recursive: true, force: true })
+  }
 })
 
 test('the year at a glance keeps the order given, six lines at most', () => {

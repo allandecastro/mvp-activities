@@ -45,7 +45,7 @@ L = {
                feedback_sub='The details stay under NDA.', community='community roles', tech='Top technology',
                tech_sub='of my contributions', busiest='Busiest month', months='J F M A M J J A S O N D',
                glance='What I did', glance_sub='{y} at a glance', series_sub='On topics like', guest=('guest appearance', 'guest appearances'),
-               posts='Most read posts', views='views on my posts', prs=('merged pull request', 'merged pull requests'), others='Other projects', prs_own='And {n} in my own projects.',
+               posts='Most read posts', views='views on my posts', prs=('merged pull request', 'merged pull requests'), others='Other projects', prs_own='And {n} in my own projects.', oss_more='And {n} other projects',
                travel='On the road', travel_unit=dict(km='kilometers to meet the community', mi='miles to meet the community'), travel_line='As the crow flies, there and back.',
                trips=('trip', 'trips'), cities=('city', 'cities'), countries=('country', 'countries'), earth='That is {x} times around the Earth.', travel_map='From {home}', travel_near='Closer to home',
                highlights='Highlights', numbers='In numbers', archetype='This year, I was', thanks='Thank you',
@@ -66,7 +66,7 @@ L = {
                feedback_sub='Les détails restent sous NDA.', community='rôles dans la communauté', tech='Techno n°1',
                tech_sub='de mes contributions', busiest='Le mois le plus chargé', months='J F M A M J J A S O N D',
                glance='Ce que j’ai fait', glance_sub='{y} en un coup d’œil', series_sub='Au programme, entre autres', guest=('participation en tant qu’invité', 'participations en tant qu’invité'),
-               posts='Mes articles les plus lus', views='vues sur mes articles', prs=('pull request fusionnée', 'pull requests fusionnées'), others='Autres projets', prs_own='Et {n} dans mes propres projets.',
+               posts='Mes articles les plus lus', views='vues sur mes articles', prs=('pull request fusionnée', 'pull requests fusionnées'), others='Autres projets', prs_own='Et {n} dans mes propres projets.', oss_more='Et {n} autres projets',
                travel='Sur la route', travel_unit=dict(km='kilomètres pour rencontrer la communauté', mi='miles pour rencontrer la communauté'), travel_line='À vol d’oiseau, aller-retour.',
                trips=('déplacement', 'déplacements'), cities=('ville', 'villes'), countries=('pays', 'pays'), earth='Soit {x} fois le tour de la Terre.', travel_map='Depuis {home}', travel_near='Plus près de chez moi',
                highlights='Les temps forts', numbers='En chiffres', archetype='Cette année, j’étais', thanks='Merci',
@@ -129,6 +129,12 @@ def count_of(v, where):
 
 def number(n, lang):
     return format(n, ',').replace(',', '\u202f' if lang == 'fr' else ',')
+
+
+def huge(n, lang, more=''):
+    """The big number of a slide; its comma hangs low, so the text below keeps away from it."""
+    text = number(n, lang)
+    return '<div class="huge%s%s">%s</div>' % (more, ' comma' if ',' in text else '', text)
 
 
 def talk_events(talks, given):
@@ -304,7 +310,7 @@ def slides_for(acts, a, extra, logos):
     flag = flag_svg(a.country) if a.country else ''
     S.append(('b13', 'both', '<div class="label lb">%s</div><div class="mega%s">%s</div><div class="title lb">%s</div>'
               '<div class="who%s">%s<div><b>%s%s</b><span>%s</span></div></div>%s' % (
-                  e(lang[{'calendar': 'cover1_cal', 'mvp': 'cover1'}.get(kind, 'cover1_any')]), '' if len(y_label) == 4 else ' range', e(y_label), e(lang['cover2']), ' withphoto' if photo else '', photo, e(a.name),
+                  e(lang[{'calendar': 'cover1_cal', 'mvp': 'cover1'}.get(kind, 'cover1_any')]), '' if len(y_label) == 4 else ' range', e(y_label), e(lang['cover2']), (' withphoto' if photo else '') + (' withlogo' if logo else ''), photo, e(a.name),
                   flag, e(a.category or ''), logo)))
 
     ms = months_between(a.frm, a.to)
@@ -375,8 +381,8 @@ def slides_for(acts, a, extra, logos):
             line += ' ' + lang['earth'].format(x=x.replace('.', ',') if a.lang == 'fr' else x)
         rows = ''.join('<div class="kv"><span>%s</span><b>%s %s</b></div>' % (
             e(p['name']), number(travel_map.rounded(p['far']), a.lang), travel['unit']) for p in travel['places'][:4])
-        S.append(('b', 'none', '<div class="label lb2">%s</div><div class="huge far">%s</div><div class="big">%s</div><div class="sub w">%s</div><div class="list tight one">%s</div>' % (
-            e(lang['travel']), number(travel_map.rounded(travel['total']), a.lang), e(lang['travel_unit'][travel['unit']]), e(line), rows)))
+        S.append(('b', 'none', '<div class="label lb2">%s</div>%s<div class="big">%s</div><div class="sub w">%s</div><div class="list tight one">%s</div>' % (
+            e(lang['travel']), huge(travel_map.rounded(travel['total']), a.lang, ' far'), e(lang['travel_unit'][travel['unit']]), e(line), rows)))
         start = lang['travel_map'].format(home=travel['home']['name'])
         near = travel_map.close_up(travel)
         picture, a.unnamed = travel_map.draw(travel, C, start, counts, lambda n: number(n, a.lang), near['places'] if near else ())
@@ -397,8 +403,8 @@ def slides_for(acts, a, extra, logos):
             len(g['content']), e(lang['content']), rows)))
     for x in extra.get('series', []):
         chips = ''.join('<span class="chip small">%s</span>' % e(t) for t in x.get('topics', [])[:12])
-        S.append(('bb', 'stars', '<div class="huge">%s</div><div class="big two">%s</div>%s' % (
-            number(count_of(x['value'], 'The value of "%s"' % x['label']), a.lang), e(x['label']),
+        S.append(('bb', 'stars', '%s<div class="big two">%s</div>%s' % (
+            huge(count_of(x['value'], 'The value of "%s"' % x['label']), a.lang), e(x['label']),
             '<div class="sub">%s</div><div class="chips topics">%s</div>' % (e(lang['series_sub']), chips) if chips else '')))
     posts = extra.get('posts') or {}
     views = count_of(posts['views'], 'The total views') if 'views' in posts else None
@@ -412,7 +418,10 @@ def slides_for(acts, a, extra, logos):
             t = re.sub(r'^github\s+(?:code sample|sample code|sample|repository|repo|project)\s*[:–—-]\s*', '', t.strip(), flags=re.I)
             n = re.split(r'\s*(?::|\s[-–—]\s)\s*', t, maxsplit=1)[0].strip()
             return n if len(n) <= 48 else n[:46].rsplit(' ', 1)[0] + '…'
-        rows = ''.join('<div class="kv"><span>%s</span></div>' % e(short_name(x['title'])) for x in g['oss'][:6])
+        shown = [short_name(x['title']) for x in g['oss']]
+        if len(shown) > 6:  # say that the list goes on: the number above counts them all
+            shown = shown[:5] + [lang['oss_more'].format(n=len(shown) - 5)]
+        rows = ''.join('<div class="kv"><span>%s</span></div>' % e(t) for t in shown)
         S.append(('db', 'stars', '<div class="huge">%d</div><div class="big">%s</div><div class="list">%s</div>' % (
             len(g['oss']), e(lang['oss']), rows)))
     prs = sorted(((count_of(x['merged'], 'The pull requests of %s' % x['project']), x['project']) for x in extra.get('pull_requests', [])), key=lambda x: -x[0])
@@ -424,8 +433,8 @@ def slides_for(acts, a, extra, logos):
         total = sum(n for n, _ in prs)
         shown = prs if len(prs) <= 6 else prs[:5] + [(sum(n for n, _ in prs[5:]), lang['others'])]
         rows = ''.join('<div class="kv"><span>%s</span><b>%s</b></div>' % (e(p), number(n, a.lang)) for n, p in shown)
-        S.append(('db', 'stars', '<div class="huge">%s</div><div class="big">%s</div>%s<div class="list tight%s">%s</div>' % (
-            number(total, a.lang), e(lang['prs'][total > 1]),
+        S.append(('db', 'stars', '%s<div class="big">%s</div>%s<div class="list tight%s">%s</div>' % (
+            huge(total, a.lang), e(lang['prs'][total > 1]),
             '<div class="sub">%s</div>' % e(lang['prs_own'].format(n=number(prs_own, a.lang))) if prs_own else '', ' one' if len(shown) > 4 else '', rows)))
     if g['feedback']:
         S.append(('b13', 'stars', '<div class="huge">%d</div><div class="big">%s</div><div class="sub">%s</div>' % (
@@ -559,7 +568,7 @@ body{font-family:Selawik,"Segoe UI",sans-serif;color:#fff}
 .chip{font-size:36px;font-weight:700;padding:14px 30px;border-radius:999px;border:2.5px solid %(b7)s;background:rgba(44,139,217,.14)}
 .list{margin-top:52px;max-width:888px;border-top:2px solid rgba(255,255,255,.22)}
 .kv{display:flex;justify-content:space-between;gap:24px;font-size:40px;padding:22px 0;border-bottom:2px solid rgba(255,255,255,.22)}.kv b{font-weight:700}
-.huge.mid{font-size:200px}.huge.far{font-size:230px}.cards.tight{gap:18px;margin-top:28px}.card.two{grid-template-columns:1fr;padding:22px 36px;font-size:38px}.card.two span,.card.two small,.chip.small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who.withlogo span{max-width:560px;line-height:1.25}.who.withlogo.withphoto span{max-width:360px}.huge.comma+.big{margin-top:48px}.huge.mid{font-size:200px}.huge.far{font-size:230px}.cards.tight{gap:18px;margin-top:28px}.card.two{grid-template-columns:1fr;padding:22px 36px;font-size:38px}.card.two span,.card.two small,.chip.small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card.two small{font-size:28px;font-weight:300;letter-spacing:0;color:%(dg)s}.chips.topics{max-height:424px;overflow:hidden}.big.two{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.chip.small{height:72px;line-height:43px;font-size:32px;padding:12px 26px;max-width:100%%}
 .list.tight{margin-top:36px}.tight .kv{align-items:center;line-height:1.2;padding:18px 0}.tight .kv b{white-space:nowrap}.tight .kv span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.tight.one .kv span{-webkit-line-clamp:1}
 .bg-ow .list,.bg-ow .kv,.bg-ww .list,.bg-ww .kv{border-color:rgba(9,31,44,.14)}
