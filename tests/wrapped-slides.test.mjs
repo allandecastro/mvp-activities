@@ -76,6 +76,16 @@ test('pull requests: the total is the sum, small projects are grouped', () => {
   assert.match(run(POST, pr([1, 0])).html, /<div class="huge">1<\/div><div class="big">merged pull request</)
 })
 
+test('pull requests: the total of their own projects is a line of its own', () => {
+  const extra = { pull_requests: [{ project: 'Project A', merged: 3 }], pull_requests_own: 1036 }
+  const { html } = run(POST, extra)
+  assert.match(html, /<div class="huge">3<\/div><div class="big">merged pull requests<\/div><div class="sub">And 1,036 in my own projects\.<\/div>/)
+  assert.match(run(POST, extra, '--lang', 'fr').html, /Et 1\u202f036 dans mes propres projets\./)
+  assert.doesNotMatch(run(POST, { ...extra, pull_requests_own: 0 }).html, /own projects/)
+  assert.match(run(POST, { ...extra, pull_requests_own: '1036' }).error, /must be a whole number/)
+  assert.match(run(POST, { pull_requests_own: 5 }).error, /list your own projects/)
+})
+
 test('the year at a glance keeps the order given, six lines at most', () => {
   const glance = [3, 1800, 5, 6, 7, 8, 9].map((value) => ({ label: `Kind ${value}`, value }))
   const { html } = run(POST, { glance })

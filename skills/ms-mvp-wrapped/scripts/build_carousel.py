@@ -45,7 +45,7 @@ L = {
                feedback_sub='The details stay under NDA.', community='community roles', tech='Top technology',
                tech_sub='of my contributions', busiest='Busiest month', months='J F M A M J J A S O N D',
                glance='What I did', glance_sub='{y} at a glance', series_sub='On topics like', guest=('guest appearance', 'guest appearances'),
-               posts='Most read posts', views='views on my posts', prs=('merged pull request', 'merged pull requests'), others='Other projects',
+               posts='Most read posts', views='views on my posts', prs=('merged pull request', 'merged pull requests'), others='Other projects', prs_own='And {n} in my own projects.',
                travel='On the road', travel_unit=dict(km='kilometers to meet the community', mi='miles to meet the community'), travel_line='As the crow flies, there and back.',
                trips=('trip', 'trips'), cities=('city', 'cities'), countries=('country', 'countries'), earth='That is {x} times around the Earth.', travel_map='From {home}', travel_near='Closer to home',
                highlights='Highlights', numbers='In numbers', archetype='This year, I was', thanks='Thank you',
@@ -66,7 +66,7 @@ L = {
                feedback_sub='Les détails restent sous NDA.', community='rôles dans la communauté', tech='Techno n°1',
                tech_sub='de mes contributions', busiest='Le mois le plus chargé', months='J F M A M J J A S O N D',
                glance='Ce que j’ai fait', glance_sub='{y} en un coup d’œil', series_sub='Au programme, entre autres', guest=('participation en tant qu’invité', 'participations en tant qu’invité'),
-               posts='Mes articles les plus lus', views='vues sur mes articles', prs=('pull request fusionnée', 'pull requests fusionnées'), others='Autres projets',
+               posts='Mes articles les plus lus', views='vues sur mes articles', prs=('pull request fusionnée', 'pull requests fusionnées'), others='Autres projets', prs_own='Et {n} dans mes propres projets.',
                travel='Sur la route', travel_unit=dict(km='kilomètres pour rencontrer la communauté', mi='miles pour rencontrer la communauté'), travel_line='À vol d’oiseau, aller-retour.',
                trips=('déplacement', 'déplacements'), cities=('ville', 'villes'), countries=('pays', 'pays'), earth='Soit {x} fois le tour de la Terre.', travel_map='Depuis {home}', travel_near='Plus près de chez moi',
                highlights='Les temps forts', numbers='En chiffres', archetype='Cette année, j’étais', thanks='Merci',
@@ -417,12 +417,16 @@ def slides_for(acts, a, extra, logos):
             len(g['oss']), e(lang['oss']), rows)))
     prs = sorted(((count_of(x['merged'], 'The pull requests of %s' % x['project']), x['project']) for x in extra.get('pull_requests', [])), key=lambda x: -x[0])
     prs = [x for x in prs if x[0]]
+    prs_own = count_of(extra['pull_requests_own'], '"pull_requests_own"') if 'pull_requests_own' in extra else 0
+    if prs_own and not prs:
+        sys.exit('"pull_requests_own" goes with the pull requests to other projects. Without any, list your own projects in "pull_requests".')
     if prs:
         total = sum(n for n, _ in prs)
         shown = prs if len(prs) <= 6 else prs[:5] + [(sum(n for n, _ in prs[5:]), lang['others'])]
         rows = ''.join('<div class="kv"><span>%s</span><b>%s</b></div>' % (e(p), number(n, a.lang)) for n, p in shown)
-        S.append(('db', 'stars', '<div class="huge">%s</div><div class="big">%s</div><div class="list tight%s">%s</div>' % (
-            number(total, a.lang), e(lang['prs'][total > 1]), ' one' if len(shown) > 4 else '', rows)))
+        S.append(('db', 'stars', '<div class="huge">%s</div><div class="big">%s</div>%s<div class="list tight%s">%s</div>' % (
+            number(total, a.lang), e(lang['prs'][total > 1]),
+            '<div class="sub">%s</div>' % e(lang['prs_own'].format(n=number(prs_own, a.lang))) if prs_own else '', ' one' if len(shown) > 4 else '', rows)))
     if g['feedback']:
         S.append(('b13', 'stars', '<div class="huge">%d</div><div class="big">%s</div><div class="sub">%s</div>' % (
             len(g['feedback']), e(lang['feedback']), e(lang['feedback_sub']))))

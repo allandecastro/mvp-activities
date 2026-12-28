@@ -4,6 +4,11 @@ Changes that users will notice, newest first. Versions before 0.13.0 are not lis
 
 ## Unreleased
 
+### New
+
+- Wrapped: the merged pull requests are counted on GitHub for you, with the `gh` CLI, a `GITHUB_TOKEN` or
+  the public API without an account. Your own projects are counted apart from those of others.
+
 ## 0.14.0 - 2026-12-28
 
 ### New
