@@ -25,7 +25,7 @@ function run(travel, lang = 'en') {
     rmSync(dir, { recursive: true, force: true })
   }
 }
-const total = (r) => Number(r.html.match(/class="huge far">(.*?)</)[1].replace(/[^\d]/g, ''))
+const total = (r) => Number(r.html.match(/class="huge far(?: comma)?">(.*?)</)[1].replace(/[^\d]/g, ''))
 const names = (map) => [...map.matchAll(/<text[^>]*font-weight="700" fill="#fff" stroke[^>]*>(.*?)</g)].map((m) => m[1])
 const dots = (map) => [...map.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)" r="(?:9|13)" fill/g)].map((m) => [Number(m[1]), Number(m[2])])
 const near = (value, expected, margin) => assert.ok(Math.abs(value - expected) <= margin, `${value} is not ${expected} +/- ${margin}`)
