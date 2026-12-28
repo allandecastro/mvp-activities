@@ -8,6 +8,8 @@ Changes that users will notice, newest first. Versions before 0.13.0 are not lis
 
 - Wrapped: the merged pull requests are counted on GitHub for you, with the `gh` CLI, a `GITHUB_TOKEN` or
   the public API without an account. Your own projects are counted apart from those of others.
+- Reviews: your public repositories, releases, merged pull requests and issues on GitHub are listed and compared
+  with the portal, to show what may be missing.
 
 ### Fixed
 
