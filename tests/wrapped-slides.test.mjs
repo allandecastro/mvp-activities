@@ -118,3 +118,10 @@ test('no optional slide unless its key is given', () => {
   for (const text of ['What I did', 'guest appearance', 'On topics like']) assert.ok(!html.includes(text), text)
   assert.equal(run(POST, { posts: { top: [] }, pull_requests: [], glance: [], appearances: [], series: [] }).html, html)
 })
+
+test('the bars of the busiest month are proportional to the counts', () => {
+  const posts = [1, 2, 3, 4, 5].map((n) => ({ title: `Post ${n}`, date: `2026-06-1${n}`, type: 'Blog' }))
+  const { html } = run([...posts, ...POST])
+  const bars = [...html.matchAll(/<b>(\d*)<\/b><i style="--h:([\d.]+)">/g)].filter((m) => m[1]).map((m) => [m[1], Number(m[2])])
+  assert.deepEqual(bars, [['1', 0.2], ['5', 1]])
+})

@@ -420,8 +420,8 @@ def slides_for(acts, a, extra, logos):
         top = max(per.values())
         names = MONTHS[a.lang].split()
         letters = lang['months'].split()
-        cols = ''.join('<div class="col%s"><b>%s</b><i style="height:%.1f%%"></i><span>%s</span></div>' % (
-            ' on' if m == best else '', per.get(m, '') or '', per.get(m, 0) / top * 100, letters[int(m[5:]) - 1]) for m in ms)
+        cols = ''.join('<div class="col%s"><b>%s</b><i style="--h:%.3f"></i><span>%s</span></div>' % (
+            ' on' if m == best else '', per.get(m, '') or '', per.get(m, 0) / top, letters[int(m[5:]) - 1]) for m in ms)
         S.append(('b13', 'none', '<div class="label lb">%s</div><div class="title">%s</div><div class="sub">%d %s</div><div class="chart">%s</div>' % (
             e(lang['busiest']), e(names[int(best[5:]) - 1].capitalize()), per[best], e(lang['total']), cols)))
 
@@ -461,8 +461,8 @@ def slides_for(acts, a, extra, logos):
             if b and b.get('values'):
                 vals = b['values'][:12]; top = max(vals) or 1
                 labs = b.get('labels') or lang['months'].split()
-                cols = ''.join('<div class="col%s"><b>%s</b><i style="height:%.1f%%"></i><span>%s</span></div>' % (
-                    ' on' if v == top else '', v or '', v / top * 100, e(labs[i] if i < len(labs) else '')) for i, v in enumerate(vals))
+                cols = ''.join('<div class="col%s"><b>%s</b><i style="--h:%.3f"></i><span>%s</span></div>' % (
+                    ' on' if v == top else '', v or '', v / top, e(labs[i] if i < len(labs) else '')) for i, v in enumerate(vals))
                 html += '<div class="mini"><div class="cap">%s</div><div class="chart">%s</div></div>' % (e(b.get('caption', '')), cols)
             hb = g.get('hbars')
             if hb and hb.get('items'):
@@ -539,9 +539,9 @@ body{font-family:Selawik,"Segoe UI",sans-serif;color:#fff}
 .hbar b{text-align:right;font-weight:700}
 .chart{margin-top:80px;height:440px;display:flex;align-items:flex-end;gap:14px}
 .col{flex:1;height:100%%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:12px}
-.col i{width:100%%;border-radius:14px 14px 6px 6px;background:%(db)s;min-height:8px}
+.col i{flex:none;height:calc((100%% - 94px)*var(--h));width:100%%;border-radius:14px 14px 6px 6px;background:%(db)s;min-height:8px}
 .col.on i{background:%(o)s}
-.col b{font-size:30px;font-weight:700}.col span{font-size:28px;color:%(lb)s}
+.col b{line-height:36px;font-size:30px;font-weight:700}.col span{line-height:34px;font-size:28px;color:%(lb)s}
 .title.arch{font-size:104px}
 .legend{display:flex;flex-wrap:wrap;gap:28px;margin-top:26px;font-size:24px;color:%(lb)s}.legend span{display:inline-flex;align-items:center;gap:10px}.legend i{width:34px;height:12px;border-radius:6px;display:inline-block}.legend .w1{background:%(b7)s}.legend .w2{background:%(lb)s}.legend .w3{background:#fff}.legend .pk{background:%(o)s}
 .tiles{margin-top:32px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.tile{position:relative;height:200px;border-radius:24px;padding:24px 26px;background:#0f2a3a;border:2px solid #17384c;display:flex;flex-direction:column}.tile .mn{font-size:28px;color:%(lb)s}.tile b{font-size:72px;font-weight:700;line-height:1;margin-top:6px;letter-spacing:-.03em}.tile .wk{margin-top:auto;display:flex;gap:8px}.tile .wk i{flex:1;height:14px;border-radius:7px;background:#1a3c50}.tile .wk i.w1{background:%(b7)s}.tile .wk i.w2{background:%(lb)s}.tile .wk i.w3{background:#fff}.tile.on{background:%(db)s;border-color:%(b7)s}.tile.peak{background:%(b)s;border-color:%(lb)s}.tile.peak .mn{color:#fff}.tile.peak .wk i.w1,.tile.peak .wk i.w2,.tile.peak .wk i.w3{background:%(o)s}.tile.peak .wk i{background:rgba(255,255,255,.2)}.heat{margin-top:40px;display:flex;flex-direction:column;gap:6px}
@@ -557,7 +557,7 @@ body{font-family:Selawik,"Segoe UI",sans-serif;color:#fff}
 .heroes{display:flex;gap:72px}.heroes .hero+.hero{border-left:3px solid rgba(141,200,232,.45);padding-left:72px}.hero b{display:block;font-size:240px;font-weight:700;letter-spacing:-.05em;line-height:.95;margin-top:16px}.hero span{display:block;font-size:40px;font-weight:300;margin-top:12px;color:%(b1)s}
 .row3{grid-template-columns:repeat(3,1fr);gap:24px;margin-top:56px}.row3 .cell{padding:30px 28px}.row3 .cell b{font-size:78px}.row3 .cell span{font-size:28px}
 .mini .bars{margin-top:22px;gap:20px;max-width:none}.mini .hbar{grid-template-columns:400px 1fr 80px;font-size:30px;color:#fff}.mini .hbar i{background:rgba(255,255,255,.12)}.mini .hbar em{background:%(lb)s}.mini .hbar:first-child em{background:%(o)s}
-.mini{margin-top:60px}.mini .cap{font-size:30px;color:%(lb)s}.mini .chart{margin-top:18px;height:250px;gap:10px}.mini .col{gap:8px}.mini .col b{font-size:24px}.mini .col span{font-size:24px}.bg-bb .mini .col i{background:#2f6fa3}.bg-bb .mini .col.on i{background:%(o)s}
+.mini{margin-top:60px}.mini .cap{font-size:30px;color:%(lb)s}.mini .chart{margin-top:18px;height:250px;gap:10px}.mini .col{gap:8px}.mini .col b{font-size:24px;line-height:29px}.mini .col span{font-size:24px;line-height:29px}.mini .col i{height:calc((100%% - 74px)*var(--h))}.bg-bb .mini .col i{background:#2f6fa3}.bg-bb .mini .col.on i{background:%(o)s}
 .cell b{display:block;font-size:120px;font-weight:700;letter-spacing:-.04em;line-height:1}.cell span{display:block;font-size:32px;font-weight:300;margin-top:14px;line-height:1.3;color:%(b1)s}
 """
 
