@@ -10,8 +10,8 @@ Prints JSON: the pull requests to the repositories of others, and apart those to
 (their account, and each --own organization). "project" and "merged" can go as they are in the
 "pull_requests" list of extra.json.
 """
-import argparse, collections, datetime, json, os, re, shutil, subprocess, sys, time
-import http.client, urllib.error, urllib.parse, urllib.request
+import argparse, collections, datetime, gzip, json, os, re, shutil, subprocess, sys, time
+import http.client, zlib, urllib.error, urllib.parse, urllib.request
 
 GITHUB = 'https://api.github.com'
 API = (os.environ.get('GITHUB_API_URL') or GITHUB).rstrip('/')
@@ -33,13 +33,14 @@ def find_token():
 
 
 def get(path, token):
-    headers = {'User-Agent': 'mvp-activities', 'Accept': 'application/vnd.github+json'}
+    headers = {'User-Agent': 'mvp-activities', 'Accept': 'application/vnd.github+json', 'Accept-Encoding': 'gzip'}  # ten times less to download
     if token:
         headers['Authorization'] = 'Bearer ' + token
     for attempt in range(4):
         try:
             with urllib.request.urlopen(urllib.request.Request(API + path, headers=headers), timeout=30) as r:
-                return json.loads(r.read().decode('utf-8'))
+                body = r.read()
+                return json.loads((gzip.decompress(body) if r.headers.get('Content-Encoding') == 'gzip' else body).decode('utf-8'))
         except urllib.error.HTTPError as err:
             wait = err.headers.get('Retry-After')
             if not wait and err.headers.get('X-RateLimit-Remaining') == '0':
@@ -59,7 +60,7 @@ def get(path, token):
             if err.code in (403, 429):
                 sys.exit('GitHub refuses more calls for now: try again later, or sign in with "gh auth login" for a higher limit.')
             sys.exit('GitHub answered with an error (HTTP %d).' % err.code)
-        except (urllib.error.URLError, OSError, http.client.HTTPException, ValueError) as err:  # no answer, or cut on the way
+        except (urllib.error.URLError, OSError, http.client.HTTPException, EOFError, zlib.error, ValueError) as err:  # no answer, or cut on the way
             if attempt < 2:
                 time.sleep(1 + attempt)
                 continue
