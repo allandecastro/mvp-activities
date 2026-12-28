@@ -5,7 +5,7 @@ description: >
   Triggers: "show my MVP dashboard", "visualize my contributions", "how is my MVP year looking",
   "show my dashboard for the 2026-2027 MVP contribution period".
 metadata:
-  version: "0.14.0"
+  version: "0.15.0"
 ---
 
 # MVP activities dashboard
