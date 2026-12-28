@@ -27,8 +27,8 @@ is needed for the rendering; the data comes from `mvp_list_activities` or a past
 2. Get the activities of that window: `mvp_list_activities` with its `from` and `to`, `limit` 1000 and
    `details=true` (the list alone has no technology areas or URLs; `details` reads each activity,
    which takes a few seconds), or the user's pasted "My Activities" list. If `returned` equals the
-   limit, raise it: the oldest entries were cut. Without technology areas, say so rather than showing
-   an empty breakdown.
+   limit, raise it: the oldest entries were cut. `total` counts the whole portal, not the window.
+   Without technology areas, say so rather than showing an empty breakdown.
 3. The widget computes the figures itself. Without the widget, compute with code, not by eye:
    - count per month (every month of the window, zeros included) and per activity type;
    - count per primary technology area;
