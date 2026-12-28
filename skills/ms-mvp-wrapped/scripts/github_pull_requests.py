@@ -11,7 +11,7 @@ Prints JSON: the pull requests to the repositories of others, and apart those to
 "pull_requests" list of extra.json.
 """
 import argparse, collections, datetime, json, os, re, shutil, subprocess, sys, time
-import urllib.error, urllib.parse, urllib.request
+import http.client, urllib.error, urllib.parse, urllib.request
 
 GITHUB = 'https://api.github.com'
 API = (os.environ.get('GITHUB_API_URL') or GITHUB).rstrip('/')
@@ -49,6 +49,9 @@ def get(path, token):
                 print('GitHub asks to wait %d seconds...' % wait, file=sys.stderr)
                 time.sleep(wait)
                 continue
+            if err.code in (502, 503, 504) and attempt < 2:
+                time.sleep(1 + attempt)
+                continue
             if err.code == 401:
                 sys.exit('GitHub refused the token: sign in again with "gh auth login", or check GITHUB_TOKEN.')
             if err.code in (404, 422):
@@ -56,7 +59,10 @@ def get(path, token):
             if err.code in (403, 429):
                 sys.exit('GitHub refuses more calls for now: try again later, or sign in with "gh auth login" for a higher limit.')
             sys.exit('GitHub answered with an error (HTTP %d).' % err.code)
-        except (urllib.error.URLError, OSError) as err:
+        except (urllib.error.URLError, OSError, http.client.HTTPException, ValueError) as err:  # no answer, or cut on the way
+            if attempt < 2:
+                time.sleep(1 + attempt)
+                continue
             sys.exit('GitHub could not be reached (%s).' % getattr(err, 'reason', err))
 
 
