@@ -106,6 +106,6 @@
   function ask(text){ if (typeof sendPrompt === 'function') { sendPrompt(text); } else if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function(){ document.getElementById('note').textContent = 'Copied. Paste it in the chat.'; }); } else { document.getElementById('note').textContent = text; } }
   var a = document.getElementById('actions');
   [['Find what is missing ↗','Review my MVP activities and find what is missing'],['Harvest feedback from my mailbox ↗','Scan my mailbox for MVP contributions I did not log']].forEach(function(p){
-    var b=document.createElement('button'); b.textContent=p[0]; b.onclick=function(){ ask(p[1]); }; a.appendChild(b); });
+    var b=document.createElement('button'); b.textContent=p[0]; b.onclick=function(){ ask(p[1] + (fixed ? ', for the period ' + D.windowStart + ' to ' + D.windowEnd : '')); }; a.appendChild(b); });
 })();
 </script>
