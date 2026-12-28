@@ -92,6 +92,36 @@ test('many cities close to home and a far one: a second map zooms in, and no nam
   assert.equal(run({ home: city('Brussels', 'BE'), trips: close }).maps.length, 1)
 })
 
+test('two cities next to each other stay two cities, one visited twice stays one', () => {
+  const a = city('Fabrikam', 'FR', { lat: 45.76, lon: 4.84 }), b = city('Adatum', 'FR', { lat: 45.77, lon: 4.88 })
+  const { html, maps } = run({ home: PARIS, trips: [a, b, a] })
+  assert.match(html, /3 trips · 2 cities · 1 country/)
+  assert.deepEqual(names(maps[0]).sort(), ['Adatum', 'Fabrikam', 'Paris'])
+})
+
+test('an event in the home city is not a trip', () => {
+  assert.match(run({ home: PARIS, trips: [PARIS, LONDON] }).html, /1 trip · 1 city · 1 country/)
+})
+
+test('the exact other end of the Earth is far from home on the map', () => {
+  const r = run({ home: city('Zero', 'GH', { lat: 0, lon: 0 }), trips: [city('Antipode', 'KI', { lat: 0, lon: 180 })] })
+  near(total(r), 40030, 100)
+  const [a, b] = dots(r.maps[0])
+  assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 500)
+})
+
+test('the zoom is found even when the largest gap is another one', () => {
+  const at = (km, i) => city(`City ${i}`, 'FR', { lat: km / 111.195, lon: 0 })
+  const { maps } = run({ home: city('Zero', 'GH', { lat: 0, lon: 0 }), trips: [9000, 1000, 900, 800, 700, 600, 500, 400, 2].map(at) })
+  assert.equal(maps.length, 2)
+  assert.deepEqual(names(maps[0]).sort(), ['City 0', 'Zero'])
+})
+
+test('screen readers get the names of the cities', () => {
+  const { maps } = run({ home: PARIS, trips: [LONDON, city('Tokyo', 'JP')] })
+  assert.match(maps[0], /aria-label="From Paris\. 2 trips · 2 cities · 2 countries\. Tokyo, London"/)
+})
+
 test('French slides', () => {
   const { html } = run({ home: PARIS, trips: [LONDON, city('Lyon', 'FR'), city('Tokyo', 'JP')] }, 'fr')
   assert.match(html, /Depuis Paris/)

@@ -81,9 +81,10 @@ def read_travel(t):
         total += sum(km(a, b) for a, b in zip(way, way[1:]))
         for s in stops:
             s['far'] = km(home, s) / UNITS[unit]
-            seen.setdefault((s['country'], round(s['lat'], 1), round(s['lon'], 1)), s)
+            if s['far'] >= 1:  # an event in the home city is not a trip
+                seen.setdefault((s['lat'], s['lon']), s)
     places = sorted(seen.values(), key=lambda s: -s['far'])
-    if places[0]['far'] < 1:
+    if not places:
         sys.exit('Every city of "trips" is the home city: there is no distance to show.')
     legs = {}
     for stops in trips:
@@ -92,7 +93,7 @@ def read_travel(t):
             ends = sorted(((a['lat'], a['lon']), (b['lat'], b['lon'])))
             if ends[0] != ends[1]:
                 legs[tuple(ends)] = (a, b)
-    return {'home': home, 'unit': unit, 'trips': len(trips), 'places': places, 'legs': list(legs.values()),
+    return {'home': home, 'unit': unit, 'trips': sum(any(s['far'] >= 1 for s in stops) for stops in trips), 'places': places, 'legs': list(legs.values()),
             'total': total / UNITS[unit], 'earth': total / (2 * math.pi * EARTH),
             'countries': len({s['country'] for s in places})}
 
@@ -108,8 +109,9 @@ def projection(home):
         y = c0 * math.sin(p) - s0 * math.cos(p) * math.cos(l)
         r = math.hypot(x, y)
         c = math.atan2(r, s0 * math.sin(p) + c0 * math.cos(p) * math.cos(l))
-        k = EARTH * c / r if r > 1e-12 else EARTH
-        return x * k, -y * k
+        if r < 1e-9:  # home, or the exact other end of the Earth: every direction leads there, so take the north
+            return 0.0, -EARTH * c if c > 1 else 0.0
+        return x * EARTH * c / r, -y * EARTH * c / r
     return project
 
 
@@ -181,9 +183,10 @@ def place_names(points, busy_lines, size):
 def close_up(t):
     """The cities near home on their own, for a second map, when far ones would squeeze them together. Else None."""
     far = [p['far'] for p in t['places']]
-    cut = max(range(1, len(far)), key=lambda i: far[i - 1] / max(far[i], 1), default=0)
-    if not cut or far[cut - 1] < 2.5 * far[cut] or len(far) - cut < 7:
+    cuts = [i for i in range(1, len(far) - 6) if far[i - 1] >= 2.5 * far[i]]  # seven close cities or more
+    if not cuts:
         return None
+    cut = max(cuts, key=lambda i: far[i - 1] / far[i])
     near = t['places'][cut:]
     spots = {(c['lat'], c['lon']) for c in near + [t['home']]}
     return dict(t, places=near, legs=[x for x in t['legs'] if all((c['lat'], c['lon']) in spots for c in x)])
@@ -193,7 +196,7 @@ def draw(t, colors, title, label, number, unnamed=()):
     """The map slide as one SVG of the size of the slide, and the names that did not fit.
     The cities of "unnamed" have a dot and no name."""
     home, project = t['home'], projection(t['home'])
-    spots = [(home, 0.0, 0.0)] + [(s, *project(s['lon'], s['lat'])) for s in t['places'] if s['far'] >= 1]
+    spots = [(home, 0.0, 0.0)] + [(s, *project(s['lon'], s['lat'])) for s in t['places']]
     xs, ys = [x for _, x, _ in spots], [y for _, _, y in spots]
     left, top, right, bottom = AREA
     scale = min((right - left) / max(max(xs) - min(xs), 500), (bottom - top) / max(max(ys) - min(ys), 500))
@@ -262,7 +265,8 @@ def draw(t, colors, title, label, number, unnamed=()):
         land[code in visited].append(''.join(d))
     borders = ''.join(path(drawn[i], False) for i, n in used.items() if n > 1 and in_view(drawn[i]))
 
-    s = ['<svg class="deco" viewBox="0 0 %d %d" width="%d" height="%d" role="img" aria-label="%s">' % (WIDTH, HEIGHT, WIDTH, HEIGHT, html.escape(title))]
+    s = ['<svg class="deco" viewBox="0 0 %d %d" width="%d" height="%d" role="img" aria-label="%s">' % (
+        WIDTH, HEIGHT, WIDTH, HEIGHT, html.escape('%s. %s. %s' % (title, label, ', '.join(c['name'] for c in t['places']))))]
     s.append('<path d="%s" fill="%s" fill-rule="evenodd"/>' % (''.join(land[False]), colors['b13']))
     s.append('<path d="%s" fill="#2f5f93" fill-rule="evenodd"/>' % ''.join(land[True]))
     s.append('<path d="%s" fill="none" stroke="%s" stroke-width="1.6" stroke-linejoin="round"/>' % (borders, colors['bb']))

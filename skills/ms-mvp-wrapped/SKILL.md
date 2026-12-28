@@ -138,7 +138,7 @@ Add only the keys of the slides the user picked. Without them, the carousel does
   building**: they know which events were online, and which ones they made in the same journey.
   - Ask for the home city, and say that its name appears on the slides. A bigger city nearby works too.
   - One entry per journey there and back. Several cities in one journey go in `stops`, in order. A city
-    visited twice in the year is listed twice.
+    visited twice in the year is listed twice. Leave out the events in the home city.
   - `country` is the two-letter ISO code. The script stops when a city is unknown, or when there are two
     in the country: add `region` (the script lists them), or `lat` and `lon`. Take these from the city's
     page, never from memory. The name on the map is the one you write, so use the language of the slides.
