@@ -55,7 +55,7 @@
   var start = D.windowStart ? new Date(D.windowStart + 'T12:00:00Z') : new Date(Date.UTC(today.getUTCFullYear()-1, today.getUTCMonth(), today.getUTCDate(), 12));
   // A fixed period has both dates: count up to its last day, or today if it is still running. Nothing leaves it.
   var fixed = !!(D.windowStart && D.windowEnd), last = fixed ? new Date(D.windowEnd + 'T12:00:00Z') : today, end = last < today ? last : today;
-  if (fixed) document.getElementById('period').textContent = 'Period: ' + D.windowStart + ' to ' + D.windowEnd + (last > today ? ' (counted up to today)' : '');
+  if (fixed) document.getElementById('period').textContent = 'Period: ' + D.windowStart + ' to ' + D.windowEnd + (start > today ? ' (not started yet)' : last > today ? ' (counted up to today)' : '');
   var acts = (D.activities || []).filter(function(a){ var d = new Date(a.date.slice(0,10)+'T12:00:00Z'); return d >= start && d <= end; });
   function esc(s){ var e=document.createElement('span'); e.textContent = s == null ? '' : String(s); return e.innerHTML; }
   function count(key){ var m={}; acts.forEach(function(a){ var k=a[key]||'Not set'; m[k]=(m[k]||0)+1; }); return Object.keys(m).map(function(k){return [k,m[k]];}).sort(function(x,y){return y[1]-x[1];}); }
@@ -68,7 +68,7 @@
   function bucket(t){ return color[t] ? t : 'Other'; }
   if (types.length > 7) color['Other'] = dark ? '#5e5e5e' : '#b3b3b3';
   var months = [], d = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1));
-  while (d <= end) { months.push(d.toISOString().slice(0,7)); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 1)); }
+  while (start <= end && d <= end) { months.push(d.toISOString().slice(0,7)); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 1)); }
   var per = {}; months.forEach(function(m){ per[m] = {}; });
   acts.forEach(function(a){ var m=a.date.slice(0,7); if (per[m]) { var b=bucket(a.type); per[m][b]=(per[m][b]||0)+1; } });
   var max = 1; months.forEach(function(m){ var s=0; for (var k in per[m]) s+=per[m][k]; max=Math.max(max,s); });

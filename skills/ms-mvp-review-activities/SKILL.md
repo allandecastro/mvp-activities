@@ -57,7 +57,7 @@ the table above.
 
 Show the coverage first with the dashboard widget of `ms-mvp-dashboard` when the app can render it;
 the points below are what to read from it. For any period other than the rolling 12 months, pass the
-script's `from` and `to` to the widget as `windowStart` and `windowEnd`.
+script's `from`, `to` and `today` to the widget as `windowStart`, `windowEnd` and `today`.
 
 - State the period first, using the `label` from the script.
 - For the counts, keep the activities dated from `from` to `to`, both included, by the date of the
@@ -68,7 +68,8 @@ script's `from` and `to` to the widget as `windowStart` and `windowEnd`.
   dated on an earlier contribution, ask for the last date and report a correction, including for one
   dated before the period. A single contribution keeps its own date, even when follow-ups came later.
 - Count activities in the window by type and by month. Show months with nothing, and the longest
-  gap. For a period still in progress, stop at the current month. Flag entries that leave the window
+  gap. For a period still in progress, count up to `today`, as the dashboard does, and list the entries
+  dated later apart: each one is planned or has a wrong date. Flag entries that leave the window
   within the next 30 days for the rolling window only: nothing leaves a fixed period.
 - Distribution by primary technology area: name the main thread, and say when it is spread so thin
   that no area stands out.

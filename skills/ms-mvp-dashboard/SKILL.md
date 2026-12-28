@@ -17,16 +17,18 @@ is needed for the rendering; the data comes from `mvp_list_activities` or a past
 
 ## Data
 
-1. Get the activities: `mvp_list_activities` with `details=true` (the list alone has no technology
-   areas or URLs; `details` reads each activity, which takes a few seconds), or the user's pasted
-   "My Activities" list. Without technology areas, say so rather than showing an empty breakdown.
-2. Window: the rolling 12 months ending today, unless the user gives a start date. For an MVP
+1. Window, first: the rolling 12 months ending today, unless the user gives a start date. For an MVP
    contribution period (1 April to 31 March) or a range with an end date, get the dates from
    `python3 ${CLAUDE_PLUGIN_ROOT}/skills/ms-mvp-review-activities/scripts/review_period.py` (with
    `current`, `previous`, `2026-2027`, or `--from` and `--to`) and pass its `from`, `to` and `today`
    to the widget as `windowStart`, `windowEnd` and `today`. For a period in progress, the counts stop
    at today. If the user names a single year, ask whether they mean the calendar year or an MVP
    contribution period.
+2. Get the activities of that window: `mvp_list_activities` with its `from` and `to`, `limit` 1000 and
+   `details=true` (the list alone has no technology areas or URLs; `details` reads each activity,
+   which takes a few seconds), or the user's pasted "My Activities" list. If `returned` equals the
+   limit, raise it: the oldest entries were cut. Without technology areas, say so rather than showing
+   an empty breakdown.
 3. The widget computes the figures itself. Without the widget, compute with code, not by eye:
    - count per month (every month of the window, zeros included) and per activity type;
    - count per primary technology area;
