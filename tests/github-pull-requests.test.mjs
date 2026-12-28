@@ -15,6 +15,7 @@ async function run(pulls, args = [], { token, answer, period = ['2026-01-01', '2
     calls.push({ path: url.pathname, q: url.searchParams.get('q'), auth: req.headers.authorization })
     const send = (status, body, headers = {}) => { res.writeHead(status, { 'content-type': 'application/json', ...headers }); res.end(JSON.stringify(body)) }
     const special = answer?.(calls.length, url)
+    if (special === 'cut') { res.writeHead(200, { 'content-length': 5000 }); res.write('{"total_count": 1'); return setTimeout(() => res.destroy(), 20) }
     if (special) return send(...special)
     if (url.pathname === '/user') return send(200, { login: 'jane' })
     const [, from, to] = url.searchParams.get('q').match(/merged:(\S+)\.\.(\S+)/)
@@ -87,4 +88,16 @@ test('when GitHub asks to wait a little, the script waits and goes on', async ()
   const r = await run([['contoso/tools', '2026-03-01']], ['--user', 'jane'], { answer: (n) => n === 1 && [429, {}, { 'retry-after': '1' }] })
   assert.equal(r.data.others.merged, 1)
   assert.equal(r.calls.length, 2)
+})
+
+test('an answer cut on the way or a busy GitHub: asked again, then a clear message', async () => {
+  const pulls = [['contoso/tools', '2026-03-01']], user = ['--user', 'jane']
+  for (const problem of ['cut', [503, {}]]) {
+    const once = await run(pulls, user, { answer: (n) => n === 1 && problem })
+    assert.equal(once.data?.others.merged, 1, once.error)
+    const always = await run(pulls, user, { answer: () => problem })
+    assert.equal(always.calls.length, 3)
+    assert.match(always.error, /^GitHub (could not be reached|answered with an error)/)
+    assert.equal(always.out, '')
+  }
 })
