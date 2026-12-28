@@ -44,6 +44,16 @@ To try your changes in Claude Code, start it with your copy of the plugin:
 claude --plugin-dir /path/to/mvp-activities
 ```
 
+To build the Wrapped example of the README again (invented data, in `docs/wrapped-example/data/`), from the root of the repository:
+
+```
+python3 skills/ms-mvp-wrapped/scripts/build_carousel.py docs/wrapped-example/data/activities.json \
+  --from 2026-01-01 --to 2026-12-31 --name "Jane Doe" --category "Power Apps" --handle "/in/jane-doe-example" \
+  --country FR --extra docs/wrapped-example/data/extra.json -o wrapped-example.pdf --png wrapped-example
+```
+
+The pictures of the README are these slides at half size (540 x 675).
+
 ## Rules for a change
 
 - **No dependencies.** The server uses Node.js only, the scripts use the Python standard library only.
