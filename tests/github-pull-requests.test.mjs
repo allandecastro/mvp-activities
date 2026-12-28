@@ -74,7 +74,7 @@ test('an incomplete list or an error stops the script: no number rather than a w
   assert.match(await stop(() => [200, { total_count: 1, incomplete_results: true, items: [] }]), /incomplete list/)
   assert.match(await stop(() => [200, { total_count: 5, incomplete_results: false, items: [] }]), /announced 5 results and gave 0/)
   assert.match(await stop(() => [401, {}]), /refused the token/)
-  assert.match(await stop(() => [422, {}]), /does not know this user/)
+  assert.match(await stop(() => [422, {}]), /does not know this name/)
   assert.match(await stop(() => [403, {}, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 3000) }]), /refuses more calls/)
   assert.match(await stop(() => [500, {}]), /HTTP 500/)
   assert.match(await stop(null, []), /No GitHub account found/)

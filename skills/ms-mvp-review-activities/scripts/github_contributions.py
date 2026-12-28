@@ -205,6 +205,7 @@ def main():
                      lambda r: DOCS if r.lower().startswith('microsoftdocs/') else FEEDBACK)
     items.sort(key=lambda x: x['dateToLog'], reverse=True)
     counts = collections.Counter(x['status'] for x in items)
+    sys.stdout.reconfigure(encoding='utf-8')  # titles hold any character, and the console of Windows does not take them all
     print(json.dumps({'user': user, 'from': str(a.frm), 'to': str(a.to), 'read_with': source, 'compared_with_portal': bool(a.portal),
                       'releases_checked': checked, 'counts': {k: counts[k] for k in ('new', 'maybe', 'logged')}, 'items': items,
                       'issues_on_other_projects': [{'date': x['created_at'][:10], 'title': x['title'], 'url': x['html_url']} for x in issues if x not in ours]},

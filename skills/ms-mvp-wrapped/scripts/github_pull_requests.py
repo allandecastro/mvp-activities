@@ -51,8 +51,8 @@ def get(path, token):
                 continue
             if err.code == 401:
                 sys.exit('GitHub refused the token: sign in again with "gh auth login", or check GITHUB_TOKEN.')
-            if err.code == 422:
-                sys.exit('GitHub does not know this user, or does not show them in its search: check --user.')
+            if err.code in (404, 422):
+                sys.exit('GitHub does not know this name, or does not show it in its search: check --user and --own.')
             if err.code in (403, 429):
                 sys.exit('GitHub refuses more calls for now: try again later, or sign in with "gh auth login" for a higher limit.')
             sys.exit('GitHub answered with an error (HTTP %d).' % err.code)
