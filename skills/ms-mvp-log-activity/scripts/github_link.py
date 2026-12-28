@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 for skill in ('ms-mvp-wrapped', 'ms-mvp-review-activities'):
     sys.path.insert(0, os.path.join(HERE, '..', '..', skill, 'scripts'))
 from github_pull_requests import find_token, get, login  # noqa: E402
-from github_contributions import MICROSOFT, OSS, issue_type, pull_type  # noqa: E402
+from github_contributions import MICROSOFT, OSS, issue_type, local_day, pull_type  # noqa: E402
 
 LONG = 6000  # characters of text kept: enough to write a description of 1,000
 
@@ -60,18 +60,18 @@ def read(target, token, user):
 
     if kind == 'number':
         x = get('/repos/%s/issues/%s' % (repo, ref), token, missing % (repo, '/issues/' + ref))
-        by(x['user']['login'], 'Opened')
+        by((x.get('user') or {}).get('login') or 'ghost', 'Opened')
         row.update(title=x['title'], url=x['html_url'], text=cut(x.get('body')))
         if x.get('pull_request') is not None:
             p = get('/repos/%s/pulls/%s' % (repo, ref), token)
-            row.update(kind='pull request', type=pull_type(repo), date=(p.get('merged_at') or '')[:10] or None,
-                       facts={'opened': x['created_at'][:10], 'merged': bool(p.get('merged_at')), 'files': p.get('changed_files'), 'commits': p.get('commits')})
+            row.update(kind='pull request', type=pull_type(repo), date=local_day(p.get('merged_at')) or None,
+                       facts={'opened': local_day(x['created_at']), 'merged': bool(p.get('merged_at')), 'files': p.get('changed_files'), 'commits': p.get('commits')})
             if not p.get('merged_at'):
                 check.append('This pull request is not merged: it is not a contribution %s.' % ('yet' if x['state'] == 'open' else 'to log'))
             elif repo.split('/')[0].lower() == (user or '').lower():
                 check.append('It is in a project of the user: log the project or its release, not each pull request.')
         else:
-            row.update(kind='issue', type=issue_type(repo), date=x['created_at'][:10],
+            row.update(kind='issue', type=issue_type(repo), date=local_day(x['created_at']),
                        facts={'state': x['state'], 'reason': x.get('state_reason'), 'comments': x.get('comments')})
             if repo.split('/')[0].lower() not in MICROSOFT:
                 check.append('Not a repository of Microsoft: is it feedback for a product team?')
@@ -81,16 +81,16 @@ def read(target, token, user):
         path = '/releases/tags/' + urllib.parse.quote(ref, safe='') if ref else '/releases/latest'
         x = get('/repos/%s%s' % (repo, path), token, missing % (repo, '/releases/' + ('tag/' + ref if ref else 'latest')))
         by(r['owner']['login'], 'Repository')
-        row.update(kind='release', type=OSS, date=(x.get('published_at') or '')[:10] or None, title=x.get('name') or x['tag_name'], url=x['html_url'], text=cut(x.get('body')),
+        row.update(kind='release', type=OSS, date=local_day(x.get('published_at')) or None, title=x.get('name') or x['tag_name'], url=x['html_url'], text=cut(x.get('body')),
                    facts={'tag': x['tag_name'], 'preview': bool(x.get('prerelease')), 'downloads': sum(a.get('download_count', 0) for a in x.get('assets', []))})
         check.append('Is the project already on the portal? A new version may be an update of that activity.')
     else:
         by(r['owner']['login'], 'Repository')
         readme = get('/repos/%s/readme' % repo, token, None)
-        row.update(kind='repository', type=OSS, date=r['created_at'][:10], title=r['name'], url=r['html_url'],
+        row.update(kind='repository', type=OSS, date=local_day(r['created_at']), title=r['name'], url=r['html_url'],
                    text=cut(base64.b64decode(readme.get('content') or '').decode('utf-8', 'replace')) if readme else '',
                    facts={'stars': r.get('stargazers_count'), 'language': r.get('language'), 'license': (r.get('license') or {}).get('spdx_id'),
-                          'topics': r.get('topics') or [], 'homepage': r.get('homepage') or None, 'last_change': (r.get('pushed_at') or '')[:10]})
+                          'topics': r.get('topics') or [], 'homepage': r.get('homepage') or None, 'last_change': local_day(r.get('pushed_at'))})
         check.append('The date is the day the repository was created: did it become public later?')
         if r.get('fork'):
             check.append('It is a fork: log the pull requests to the original project instead.')
