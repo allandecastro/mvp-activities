@@ -12,6 +12,10 @@ Changes that users will notice, newest first. Versions before 0.13.0 are not lis
   progress is counted up to today. The rolling 12 months stay the default. Reviews of a fixed period
   now show the dashboard too.
 
+### Fixed
+
+- Wrapped: on the busiest month slide, the tallest bars were cut and looked the same height.
+
 ## 0.13.1 - 2026-12-27
 
 ### Fixed
