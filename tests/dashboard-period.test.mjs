@@ -66,6 +66,15 @@ test('a range of a few months', () => {
   assert.equal(d.months.length, 6)
 })
 
+test('a period that has not started shows no empty month', () => {
+  // Starts later this month: December must not be reported as empty.
+  const d = dashboard({ activities, windowStart: '2026-12-30', windowEnd: '2027-01-31', today: '2026-12-28' })
+  assert.equal(d.period, 'Period: 2026-12-30 to 2027-01-31 (not started yet)')
+  assert.match(d.kpis, /Activities in period 0 Months without activity 0 /)
+  assert.deepEqual(d.months, [''])
+  assert.doesNotMatch(d.watch, /No activity in/)
+})
+
 test('without an end date, the window still runs to today', () => {
   const rolling = dashboard({ activities, today: '2026-12-27' })
   assert.equal(rolling.period, '')
