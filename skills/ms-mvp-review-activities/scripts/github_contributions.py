@@ -54,7 +54,8 @@ def texts(v):
 
 
 def local_day(v):
-    """The portal stores a day as local midnight in UTC: 27 May in Paris is 2026-05-26T22:00:00Z."""
+    """The day on this computer. GitHub gives times in UTC, and the portal stores a day as local midnight in UTC:
+    27 May in Paris is 2026-05-26T22:00:00Z."""
     s = str(v or '')
     try:
         return datetime.datetime.fromisoformat(re.sub(r'(\.\d+)?Z$', '+00:00', s)).astimezone().date().isoformat() if s.endswith('Z') else s[:10]
@@ -123,25 +124,25 @@ def plural(n, one):
 def own_projects(owners, frm, to, portal, token):
     repos = [r for o in owners for r in pages('/users/%s/repos?type=owner' % o, token)
              if not r.get('fork') and not r.get('private') and r['name'].lower() != r['owner']['login'].lower()]
-    created = [r for r in repos if frm <= r['created_at'][:10] <= to]
-    active = [r for r in repos if (r.get('pushed_at') or '')[:10] >= frm and r['created_at'][:10] <= to]
+    created = [r for r in repos if frm <= local_day(r['created_at']) <= to]
+    active = [r for r in repos if local_day(r.get('pushed_at')) >= frm and local_day(r['created_at']) <= to]
     checked = bool(token) or len(active) <= FEW
     releases = {}
     if checked:
         with concurrent.futures.ThreadPoolExecutor(6) as pool:
             for r, got in zip(active, pool.map(lambda r: pages('/repos/%s/releases' % r['full_name'], token), active)):
-                out = [x for x in got if not x.get('draft') and frm <= (x.get('published_at') or '')[:10] <= to]
+                out = [x for x in got if not x.get('draft') and frm <= local_day(x.get('published_at')) <= to]
                 if out:
                     releases[r['full_name']] = sorted(out, key=lambda x: x['published_at'])
     rows = []
     for r in created:
         linked, close = on_portal(portal, r['full_name'])
         rel = releases.get(r['full_name'])
-        facts = ['repository created on %s' % r['created_at'][:10], plural(r.get('stargazers_count', 0), 'star')]
+        facts = ['repository created on %s' % local_day(r['created_at']), plural(r.get('stargazers_count', 0), 'star')]
         if rel:
-            facts.append('%s, the last one on %s' % (plural(len(rel), 'release'), rel[-1]['published_at'][:10]))
+            facts.append('%s, the last one on %s' % (plural(len(rel), 'release'), local_day(rel[-1]['published_at'])))
         topic = '%s: %s' % (r['name'], r['description']) if r.get('description') else r['name']
-        rows.append(item(topic, OSS, r['created_at'][:10], ', '.join(facts), r['html_url'],
+        rows.append(item(topic, OSS, local_day(r['created_at']), ', '.join(facts), r['html_url'],
                          'logged' if linked else 'maybe' if close else 'new', linked or close))
     new = {r['full_name'] for r in created}
     for repo, rel in releases.items():
@@ -150,7 +151,7 @@ def own_projects(owners, frm, to, portal, token):
         linked, close = on_portal(portal, repo)
         now = [x for x in linked if frm <= x['date'] <= to]
         last = rel[-1]
-        rows.append(item('%s: %s' % (repo.split('/')[1], plural(len(rel), 'release') + ' in the period'), OSS, last['published_at'][:10],
+        rows.append(item('%s: %s' % (repo.split('/')[1], plural(len(rel), 'release') + ' in the period'), OSS, local_day(last['published_at']),
                          'an older repository, last version %s' % last['tag_name'], last['html_url'],
                          'logged' if now else 'maybe' if linked or close else 'new', now or linked or close))
     return rows, checked
@@ -185,6 +186,16 @@ def grouped(found, what, portal, date_of, kind_of):
     return rows
 
 
+def merge_day(x):
+    return local_day((x.get('pull_request') or {}).get('merged_at') or x['closed_at'])
+
+
+def in_period(query, field, day_of, a, token):
+    """GitHub searches by day in UTC: ask for one more day on each side, then keep the days of this computer."""
+    one = datetime.timedelta(days=1)
+    return [x for x in search(query, field, a.frm - one, a.to + one, token) if str(a.frm) <= day_of(x) <= str(a.to)]
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--from', dest='frm', required=True, type=day)
@@ -204,19 +215,19 @@ def main():
     others = 'author:%s is:public %s' % (user, ' '.join('-user:' + o for o in owners))
 
     items, checked = own_projects(owners, str(a.frm), str(a.to), portal, token)
-    pulls = search(others + ' is:pr is:merged', 'merged', a.frm, a.to, token)
+    pulls = in_period(others + ' is:pr is:merged', 'merged', merge_day, a, token)
     items += grouped(pulls, 'merged pull request', portal,
-                     lambda x: ((x.get('pull_request') or {}).get('merged_at') or x['closed_at'])[:10],
+                     merge_day,
                      pull_type)
-    issues = search(others + ' is:issue', 'created', a.frm, a.to, token)
+    issues = in_period(others + ' is:issue', 'created', lambda x: local_day(x['created_at']), a, token)
     ours = [x for x in issues if repository_of(x).split('/')[0].lower() in MICROSOFT]
-    items += grouped(ours, 'issue', portal, lambda x: x['created_at'][:10], issue_type)
+    items += grouped(ours, 'issue', portal, lambda x: local_day(x['created_at']), issue_type)
     items.sort(key=lambda x: x['dateToLog'], reverse=True)
     counts = collections.Counter(x['status'] for x in items)
     sys.stdout.reconfigure(encoding='utf-8')  # titles hold any character, and the console of Windows does not take them all
     print(json.dumps({'user': user, 'from': str(a.frm), 'to': str(a.to), 'read_with': source, 'compared_with_portal': bool(a.portal),
                       'releases_checked': checked, 'counts': {k: counts[k] for k in ('new', 'maybe', 'logged')}, 'items': items,
-                      'issues_on_other_projects': [{'date': x['created_at'][:10], 'title': x['title'], 'url': x['html_url']} for x in issues if x not in ours]},
+                      'issues_on_other_projects': [{'date': local_day(x['created_at']), 'title': x['title'], 'url': x['html_url']} for x in issues if x not in ours]},
                      indent=2, ensure_ascii=False))
 
 

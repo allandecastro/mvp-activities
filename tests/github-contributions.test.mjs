@@ -124,3 +124,11 @@ test('an error on one repository or an unknown name stops the script', async () 
   assert.match(broken.error, /HTTP 500/)
   assert.match((await run({ repos, fail: ['/users/jane/repos', 404] })).error, /does not know this name/)
 })
+
+// Python on Windows does not read TZ: it uses the time zone of the computer
+test('days are those of the user, at both ends of the period too', { skip: process.platform === 'win32' }, async () => {
+  const at = (n, time) => { const x = pull(`contoso/t${n}`, n, `P${n}`, '2026-01-01'); x.pull_request.merged_at = time; return x }
+  const { data, calls } = await run({ pulls: [at(1, '2025-12-31T22:30:00Z'), at(2, '2025-12-31T23:30:00Z'), at(3, '2026-06-09T22:30:00Z'), at(4, '2026-12-31T22:30:00Z'), at(5, '2026-12-31T23:30:00Z')] })
+  assert.deepEqual(data.items.map((x) => [x.topic, x.dateToLog]), [['P4', '2026-12-31'], ['P3', '2026-06-10'], ['P2', '2026-01-01']])
+  assert.match(calls.find((c) => c.q?.includes('is:pr')).q, /merged:2025-12-31\.\.2027-01-01$/)
+})

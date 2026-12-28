@@ -21,7 +21,7 @@ async function run(answers, args, token) {
     res.end(JSON.stringify(body ?? {}))
   })
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok))
-  const env = { ...process.env, PYTHONIOENCODING: 'ascii', GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, NO_PROXY: '127.0.0.1' }
+  const env = { ...process.env, TZ: 'Europe/Paris', PYTHONIOENCODING: 'ascii', GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, NO_PROXY: '127.0.0.1' }
   for (const k of ['GITHUB_TOKEN', 'GH_TOKEN']) delete env[k]
   if (token) env.GITHUB_TOKEN = token
   const child = spawn('python3', [SCRIPT, ...args], { env })
@@ -96,4 +96,12 @@ test('private, missing or other links stop the script, without anything on the o
     assert.equal(r.calls.length, 0, url)
     assert.equal(r.out, '')
   }
+})
+
+// Python on Windows does not read TZ: it uses the time zone of the computer
+test('a merge late in the evening is dated on the day of the user, and a deleted account is said', { skip: process.platform === 'win32' }, async () => {
+  const answers = { '/repos/contoso/tools': repo('contoso/tools'), '/repos/contoso/tools/issues/1': item('contoso/tools', 'pull', 1, { user: null }), '/repos/contoso/tools/pulls/1': { merged_at: '2026-06-09T22:30:00Z' } }
+  const { data, error } = await run(answers, ['https://github.com/contoso/tools/pull/1', ...JANE])
+  assert.equal(data?.items[0].date, '2026-06-10', error)
+  assert.match(data.items[0].check[0], /by ghost, not by jane/)
 })
