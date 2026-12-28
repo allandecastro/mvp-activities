@@ -45,7 +45,7 @@ Ask, in one round, only what the user has not already said:
   Every country flag is bundled (flag-icons, MIT); `--flag FILE` overrides it.
 - **Optional slides**: offer them as a list to pick from, none by default (step 3 has the details):
   the year at a glance, talks with their event and month, guest appearances, a series with its topics,
-  most read posts, merged pull requests per project. Suggest first the ones their activities fit.
+  most read posts, merged pull requests per project, trips on a map. Suggest first the ones their activities fit.
 - **Optional**: a LinkedIn handle, two or three highlights to feature, and figures they know for sure (for example "110 speakers at the conference I co-organize").
 
 ## 2. Get the activities
@@ -100,7 +100,16 @@ Add only the keys of the slides the user picked. Without them, the carousel does
   "appearances": [{"title": "Episode or panel title", "detail": "Show, with whom, month"}],
   "series": [{"label": "episodes of my webinar", "value": 18, "topics": ["Permissions", "Search"]}],
   "posts": {"views": 5200, "top": [{"title": "Post title", "views": 2100}]},
-  "pull_requests": [{"project": "Project A", "merged": 12}, {"project": "Project B", "merged": 7}]
+  "pull_requests": [{"project": "Project A", "merged": 12}, {"project": "Project B", "merged": 7}],
+  "travel": {
+    "home": {"city": "Lyon", "country": "FR"},
+    "unit": "km",
+    "trips": [
+      {"city": "Prague", "country": "CZ"},
+      {"city": "Portland", "country": "US", "region": "Oregon"},
+      {"stops": [{"city": "Oslo", "country": "NO"}, {"city": "Stockholm", "country": "SE"}]}
+    ]
+  }
 }
 ```
 
@@ -123,6 +132,20 @@ Add only the keys of the slides the user picked. Without them, the carousel does
   and by merge date, and show the list to the user before building:
   `https://github.com/search?type=pullrequests&q=author:USER+is:pr+is:public+is:merged+merged:2026-01-01..2026-12-31`.
   Ask whether to count the pull requests to their own repositories (`-user:USER` leaves them out).
+- `travel`: two slides, the distance travelled and a map centred on the user's home city. The portal has
+  no city, so propose the list yourself from the events (in-person ones, in the period, up to today),
+  then show it to the user as a table of trips, cities and countries, and **wait for their yes before
+  building**: they know which events were online, and which ones they made in the same journey.
+  - Ask for the home city, and say that its name appears on the slides. A bigger city nearby works too.
+  - One entry per journey there and back. Several cities in one journey go in `stops`, in order. A city
+    visited twice in the year is listed twice.
+  - `country` is the two-letter ISO code. The script stops when a city is unknown, or when there are two
+    in the country: add `region` (the script lists them), or `lat` and `lon`. Take these from the city's
+    page, never from memory. The name on the map is the one you write, so use the language of the slides.
+  - `unit` is `km` (default) or `mi`. Distances are straight lines between city centres, rounded, and the
+    slide says so. Do not replace them with flight distances.
+  - When seven cities or more are close to home and others are far, a third slide zooms in on the close ones. If
+    the summary has `map_cities_without_name`, the map had no room for these names: tell the user.
 
 Figures are whole numbers without separators (`2100`, not `"2,100"`): the script stops on anything
 else. Long names are cut to fit: shorten them in `extra.json` when the cut reads badly.
