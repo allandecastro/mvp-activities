@@ -26,6 +26,15 @@ MICROSOFT = set('microsoft microsoftdocs microsoftlearning microsoftgraph azure 
 FEW = 30  # repositories whose releases are read without an account (GitHub allows 60 calls an hour)
 
 
+def pull_type(repo):
+    docs = repo.lower().startswith('microsoftdocs/') or re.search(r'(^|-)docs(-pr)?$', repo.split('/')[1].lower())
+    return DOCS if docs else OSS
+
+
+def issue_type(repo):
+    return DOCS if repo.lower().startswith('microsoftdocs/') else FEEDBACK
+
+
 def pages(path, token):
     n, rows = 1, []
     while True:
@@ -198,11 +207,10 @@ def main():
     pulls = search(others + ' is:pr is:merged', 'merged', a.frm, a.to, token)
     items += grouped(pulls, 'merged pull request', portal,
                      lambda x: ((x.get('pull_request') or {}).get('merged_at') or x['closed_at'])[:10],
-                     lambda r: DOCS if r.lower().startswith('microsoftdocs/') or re.search(r'(^|-)docs(-pr)?$', r.split('/')[1].lower()) else OSS)
+                     pull_type)
     issues = search(others + ' is:issue', 'created', a.frm, a.to, token)
     ours = [x for x in issues if repository_of(x).split('/')[0].lower() in MICROSOFT]
-    items += grouped(ours, 'issue', portal, lambda x: x['created_at'][:10],
-                     lambda r: DOCS if r.lower().startswith('microsoftdocs/') else FEEDBACK)
+    items += grouped(ours, 'issue', portal, lambda x: x['created_at'][:10], issue_type)
     items.sort(key=lambda x: x['dateToLog'], reverse=True)
     counts = collections.Counter(x['status'] for x in items)
     sys.stdout.reconfigure(encoding='utf-8')  # titles hold any character, and the console of Windows does not take them all

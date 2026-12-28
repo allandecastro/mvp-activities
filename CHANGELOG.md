@@ -4,6 +4,11 @@ Changes that users will notice, newest first. Versions before 0.13.0 are not lis
 
 ## Unreleased
 
+### New
+
+- Logging from a GitHub link: a public repository, release, pull request or issue. The agent gets its date, its facts
+  and the type to suggest, and tells you what to check, such as a pull request that is not merged.
+
 ## 0.15.0 - 2026-12-28
 
 ### New
