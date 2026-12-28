@@ -108,7 +108,9 @@ Add only the keys of the slides the user picked. Without them, the carousel does
   the activities and show them to the user first. Never put product feedback topics in a label.
 - `talk_months`: the talks slide lists each event with its month instead of the names only, for up to
   six events. When the titles do not carry the event, give it in `events` as
-  `{"name": "Conference A", "month": 4}`.
+  `{"name": "Conference A", "month": 4}`. `events` replaces the whole list, so give every event, not
+  only the missing one. Before building, check that each talk has its event: a talk without one is
+  counted in the total but its event does not show.
 - `appearances`: podcasts, panels and videos where the user was a guest, not the host. The number is
   the length of the list, and the first four are shown.
 - `series`: one slide per series (webinar, podcast, newsletter) with up to twelve topics, on five
