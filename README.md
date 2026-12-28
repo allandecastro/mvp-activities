@@ -123,7 +123,7 @@ You can add these optional slides. The agent offers them, and none is added unle
 | A webinar or podcast series, with its topics | `series` |
 | Your most read posts, with their views | `posts` |
 | Your trips: the distance traveled, and a map from your home city | `travel` |
-| Your merged pull requests, per project | `pull_requests` |
+| Your merged pull requests, per project, counted on GitHub for you | `pull_requests` |
 
 The distances of the trips are straight lines between city centers. The borders and the list of cities come
 from [Natural Earth](https://www.naturalearthdata.com/) (public domain) and ship with the plugin: nothing is

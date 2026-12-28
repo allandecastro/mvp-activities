@@ -101,6 +101,7 @@ Add only the keys of the slides the user picked. Without them, the carousel does
   "series": [{"label": "episodes of my webinar", "value": 18, "topics": ["Permissions", "Search"]}],
   "posts": {"views": 5200, "top": [{"title": "Post title", "views": 2100}]},
   "pull_requests": [{"project": "Project A", "merged": 12}, {"project": "Project B", "merged": 7}],
+  "pull_requests_own": 40,
   "travel": {
     "home": {"city": "Lyon", "country": "FR"},
     "unit": "km",
@@ -127,11 +128,26 @@ Add only the keys of the slides the user picked. Without them, the carousel does
 - `posts`: up to five posts, sorted by views, and the total on top if `views` is set. Take the figures
   from the statistics of the user's blog, for the period, and only if the user gives them or gives you
   access. Leave `views` out if the total covers anything else (the home page, older posts).
-- `pull_requests`: merged pull requests per project. The script does the sum: with more than six
-  projects, it shows the first five and groups the rest. Count them on GitHub, for public repositories
-  and by merge date, and show the list to the user before building:
-  `https://github.com/search?type=pullrequests&q=author:USER+is:pr+is:public+is:merged+merged:2026-01-01..2026-12-31`.
-  Ask whether to count the pull requests to their own repositories (`-user:USER` leaves them out).
+- `pull_requests`: merged pull requests per project. The slide does the sum: with more than six
+  projects, it shows the first five and groups the rest. Count them with this script, which only reads:
+
+  ```
+  python3 ${CLAUDE_PLUGIN_ROOT}/skills/ms-mvp-wrapped/scripts/github_pull_requests.py --from 2026-01-01 --to 2026-12-31
+  ```
+
+  - It uses `GITHUB_TOKEN`, or the `gh` CLI when it is signed in, and counts for that account. Without
+    either, add `--user LOGIN`: the public API needs no account, but allows fewer calls. Ask the user
+    for their GitHub name; never ask for a token in the chat. When the account is not the user's
+    (`user` in the result), run it again with `--user`.
+  - Only public repositories are counted, by merge date. The result keeps apart `others` (projects of
+    other people) and `own` (the user's account). Ask whether some organizations are theirs too, and add
+    `--own ORGANIZATION` for each.
+  - Show both lists to the user before building, and ask what they want on the slide. Suggest the
+    projects of others in `pull_requests`, with the total of their own in `pull_requests_own` (a line
+    under the number). If they only have their own projects, put these in `pull_requests`.
+  - If the script stops, say why and offer the same search on GitHub, for the user to read:
+    `https://github.com/search?type=pullrequests&q=author:USER+is:pr+is:public+is:merged+merged:2026-01-01..2026-12-31`
+    (`-user:USER` leaves their own repositories out). Never estimate the number.
 - `travel`: two slides, the distance traveled and a map centered on the user's home city. The portal has
   no city, so propose the list yourself from the events (in-person ones, in the period, up to today),
   then show it to the user as a table of trips, cities and countries, and **wait for their yes before
